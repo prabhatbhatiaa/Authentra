@@ -10,7 +10,7 @@ import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { CopyButton } from '../components/ui/CopyButton';
 import { TabId } from '../components/layout/nav';
 import { formatRelative, greeting, truncateMiddle } from '../lib/format';
-import { apiFetch } from '../lib/api';
+import { apiJson } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface DashboardData {
@@ -75,13 +75,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch('/api/dashboard/metrics');
-      const json = await res.json();
-      if (json.success && json.data) {
-        setData(json.data);
-      } else {
-        setError(json.error?.message || 'Failed to load executive metrics.');
-      }
+      const json = await apiJson<{ success: boolean; data: DashboardData }>('/api/dashboard/metrics');
+      setData(json.data);
     } catch (err: any) {
       setError(err.message || 'Network error loading dashboard metrics.');
     } finally {

@@ -19,7 +19,7 @@ import { ActionBadge } from '../components/ui/Badge';
 import { JsonView } from '../components/ui/JsonView';
 import { CopyButton } from '../components/ui/CopyButton';
 import { formatDateTime, formatRelative, truncateMiddle } from '../lib/format';
-import { apiFetch } from '../lib/api';
+import { apiJson } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface AuditEventItem {
@@ -81,19 +81,17 @@ export const AuditPage: React.FC = () => {
     setSyncing(true);
     setSyncNotice(null);
     try {
-      const res = await apiFetch('/api/blockchain/sync', {
+      const data = await apiJson<{
+        success: boolean;
+        data: { syncedEventsCount: number; newTransactionsIndexed: number; skippedDuplicates: number };
+      }>('/api/blockchain/sync', {
         method: 'POST',
       });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setSyncNotice(
-          `Aptos sync complete: ${data.data.syncedEventsCount} events, ${data.data.newTransactionsIndexed} txs indexed (${data.data.skippedDuplicates} duplicates skipped).`
-        );
-        fetchAuditLogs(1);
-        fetchMetadata();
-      } else {
-        setSyncNotice(data.error?.message || 'Sync failed.');
-      }
+      setSyncNotice(
+        `Aptos sync complete: ${data.data.syncedEventsCount} events, ${data.data.newTransactionsIndexed} txs indexed (${data.data.skippedDuplicates} duplicates skipped).`
+      );
+      fetchAuditLogs(1);
+      fetchMetadata();
     } catch (err: any) {
       setSyncNotice(err.message || 'Network error during sync.');
     } finally {
@@ -103,12 +101,11 @@ export const AuditPage: React.FC = () => {
 
   const fetchMetadata = async () => {
     try {
-      const res = await apiFetch('/api/audit/metadata');
-      const data = await res.json();
-      if (data.success && data.data) {
-        setActionsList(data.data.actions || []);
-        setEntitiesList(data.data.entities || []);
-      }
+      const data = await apiJson<{ success: boolean; data: { actions: string[]; entities: string[] } }>(
+        '/api/audit/metadata'
+      );
+      setActionsList(data.data.actions || []);
+      setEntitiesList(data.data.entities || []);
     } catch {
       // Non-critical, filter dropdowns will still have default choices
     }
@@ -127,15 +124,13 @@ export const AuditPage: React.FC = () => {
         if (selectedAction !== 'ALL') queryParams.append('action', selectedAction);
         if (selectedEntity !== 'ALL') queryParams.append('entity', selectedEntity);
 
-        const res = await apiFetch(`/api/audit?${queryParams.toString()}`);
-        const data = await res.json();
+        const data = await apiJson<{
+          success: boolean;
+          data: { events: AuditEventItem[]; pagination: PaginationInfo };
+        }>(`/api/audit?${queryParams.toString()}`);
 
-        if (data.success && data.data) {
-          setEvents(data.data.events);
-          setPagination(data.data.pagination);
-        } else {
-          setError(data.error?.message || 'Failed to retrieve audit records.');
-        }
+        setEvents(data.data.events);
+        setPagination(data.data.pagination);
       } catch (err: any) {
         setError(err.message || 'Network error fetching audit trail.');
       } finally {

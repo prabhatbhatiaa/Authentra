@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Building2, KeyRound, Lock, Mail, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Lock, Mail, UserPlus } from 'lucide-react';
 import { authClient } from '../services/auth.service';
 import { UserProfile } from '../types/auth.types';
 import { StatusAlert } from './StatusAlert';
@@ -11,12 +11,6 @@ interface AuthModalProps {
   initialMode?: 'login' | 'register';
   onSuccess: (user: UserProfile) => void;
 }
-
-const demoAccounts = [
-  { label: 'Admin', email: 'admin@authentra.io', password: 'Admin@Authentra2026!' },
-  { label: 'Manager', email: 'manager@authentra.io', password: 'Admin@Authentra2026!' },
-  { label: 'User', email: 'user@authentra.io', password: 'User@Authentra2026!' },
-];
 
 function IconInput({
   icon: Icon,
@@ -74,13 +68,6 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickFill = (presetEmail: string, presetPass: string) => {
-    setEmail(presetEmail);
-    setPassword(presetPass);
-    setMode('login');
-    setError(null);
   };
 
   const switchMode = (next: 'login' | 'register') => {
@@ -201,7 +188,7 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@authentra.io"
+            placeholder="you@company.com"
             autoComplete="email"
           />
         </div>
@@ -236,30 +223,6 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
           )}
         </button>
       </form>
-
-      {/* Seeded demo credentials */}
-      <div className="mt-6 border-t border-line/[0.07] pt-5">
-        <div className="meta mb-3 flex items-center justify-center gap-1.5">
-          <KeyRound className="h-3 w-3" /> Demo accounts
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {demoAccounts.map((acc) => (
-            <button
-              key={acc.label}
-              type="button"
-              onClick={() => handleQuickFill(acc.email, acc.password)}
-              className={cn(
-                'h-8 rounded-md border px-2 text-[13px] transition-colors duration-150',
-                email === acc.email
-                  ? 'border-fg/40 bg-fg/[0.05] text-fg'
-                  : 'border-line/10 bg-fg/[0.03] text-fg-muted hover:border-line/20 hover:text-fg'
-              )}
-            >
-              {acc.label}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

@@ -34,11 +34,12 @@ export const adminClient = {
 
   async updateUserStatus(
     userId: string,
-    status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED'
+    status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED',
+    reason?: string
   ): Promise<{ success: boolean; message: string }> {
     return apiJson(`/api/admin/users/${userId}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, reason }),
     });
   },
 };

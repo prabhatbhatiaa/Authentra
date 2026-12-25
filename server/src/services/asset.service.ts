@@ -115,11 +115,11 @@ export class AssetService {
           gasUsed,
           senderAddress: blockchainService.getModuleAddress(),
           assetId: asset.id,
-          metadata: {
+          rawPayload: {
             metadataHash,
             chain: `aptos:${config.blockchain.network}`,
           },
-        } as any,
+        },
       });
     }
 

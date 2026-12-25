@@ -1,7 +1,21 @@
 import { PrismaClient, UserStatus, IdentityStatus, VerificationStatus } from '@prisma/client';
 import argon2 from 'argon2';
+import dotenv from 'dotenv';
+import path from 'path';
+
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const prisma = new PrismaClient();
+
+async function hashSeedPassword(plain: string): Promise<string> {
+  // Argon2id with a unique random 16-byte salt per account
+  return argon2.hash(plain, {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1,
+  });
+}
 
 async function main() {
   console.log('🌱 Starting Authentra database seed...');
@@ -124,16 +138,28 @@ async function main() {
   }
   console.log(`✅ Created ${createdRoles.size} roles and configured permission maps.`);
 
-  // 5. Seed Users & Identities
-  // Secure password hashing with Argon2
-  const defaultPasswordHash = await argon2.hash('Admin@Authentra2026!');
-  const userPasswordHash = await argon2.hash('User@Authentra2026!');
+  // 5. Seed Admin & Manager from environment variables (never hardcoded in source)
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const managerEmail = process.env.SEED_MANAGER_EMAIL?.trim().toLowerCase();
+  const managerPassword = process.env.SEED_MANAGER_PASSWORD;
+
+  if (!adminEmail || !adminPassword || !managerEmail || !managerPassword) {
+    throw new Error(
+      'Missing SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_MANAGER_EMAIL, or SEED_MANAGER_PASSWORD in .env'
+    );
+  }
+
+  const [adminPasswordHash, managerPasswordHash] = await Promise.all([
+    hashSeedPassword(adminPassword),
+    hashSeedPassword(managerPassword),
+  ]);
 
   // Seed Admin User
   const adminUser = await prisma.user.create({
     data: {
-      email: 'admin@authentra.io',
-      passwordHash: defaultPasswordHash,
+      email: adminEmail,
+      passwordHash: adminPasswordHash,
       firstName: 'Chief',
       lastName: 'Security Officer',
       status: UserStatus.ACTIVE,
@@ -161,8 +187,8 @@ async function main() {
   // Seed Manager User
   const managerUser = await prisma.user.create({
     data: {
-      email: 'manager@authentra.io',
-      passwordHash: defaultPasswordHash,
+      email: managerEmail,
+      passwordHash: managerPasswordHash,
       firstName: 'Asset',
       lastName: 'Manager',
       status: UserStatus.ACTIVE,
@@ -187,36 +213,7 @@ async function main() {
     },
   });
 
-  // Seed Standard User
-  const standardUser = await prisma.user.create({
-    data: {
-      email: 'user@authentra.io',
-      passwordHash: userPasswordHash,
-      firstName: 'Standard',
-      lastName: 'Employee',
-      status: UserStatus.ACTIVE,
-      organizationId: testOrg.id,
-    },
-  });
-
-  await prisma.userRole.create({
-    data: {
-      userId: standardUser.id,
-      roleId: createdRoles.get('USER')!,
-    },
-  });
-
-  const standardIdentity = await prisma.identity.create({
-    data: {
-      did: `did:authentra:${standardUser.id.substring(0, 16)}`,
-      walletAddress: '0x3234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
-      status: IdentityStatus.ACTIVE,
-      verificationStatus: VerificationStatus.VERIFIED,
-      userId: standardUser.id,
-    },
-  });
-
-  console.log('✅ Created Admin, Manager, and Standard User accounts with DID identities.');
+  console.log('✅ Created Admin and Manager accounts with salted Argon2id hashes and DID identities.');
 
   // 6. Create Initial Sample Digital Asset & Ownership Record
   const sampleAsset = await prisma.asset.create({
@@ -258,12 +255,8 @@ async function main() {
   });
 
   console.log('✅ Seed completed successfully! 🎉');
-  console.log('\nDefault credentials:');
-  console.log('---------------------------------------------------------');
-  console.log('Admin:   admin@authentra.io   / Admin@Authentra2026!');
-  console.log('Manager: manager@authentra.io / Admin@Authentra2026!');
-  console.log('User:    user@authentra.io    / User@Authentra2026!');
-  console.log('---------------------------------------------------------');
+  console.log(`   Admin:   ${adminEmail}`);
+  console.log(`   Manager: ${managerEmail}`);
 }
 
 main()

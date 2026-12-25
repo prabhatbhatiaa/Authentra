@@ -21,7 +21,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Modal } from '../components/ui/Modal';
 import { StatusBadge } from '../components/ui/Badge';
 import { formatDateTime, truncateMiddle } from '../lib/format';
-import { apiFetch } from '../lib/api';
+import { apiJson } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface Asset {
@@ -115,13 +115,8 @@ export const AssetsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch('/api/assets');
-      const data = await res.json();
-      if (data.success) {
-        setAssets(data.data.assets);
-      } else {
-        setError(data.error?.message || 'Failed to fetch assets.');
-      }
+      const data = await apiJson<{ success: boolean; data: { assets: Asset[] } }>('/api/assets');
+      setAssets(data.data.assets);
     } catch (err: any) {
       setError(err.message || 'Network error fetching assets.');
     } finally {
@@ -138,7 +133,7 @@ export const AssetsPage: React.FC = () => {
     setActionSubmitting(true);
     setError(null);
     try {
-      const res = await apiFetch('/api/assets', {
+      const data = await apiJson<{ success: boolean; data: { asset: Asset } }>('/api/assets', {
         method: 'POST',
         body: JSON.stringify({
           name: newName,
@@ -146,16 +141,11 @@ export const AssetsPage: React.FC = () => {
           assetType: newType,
         }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setActionSuccess(`Asset "${data.data.asset.name}" created successfully.`);
-        setShowCreateModal(false);
-        setNewName('');
-        setNewDesc('');
-        fetchAssets();
-      } else {
-        setError(data.error?.message || 'Failed to create asset.');
-      }
+      setActionSuccess(`Asset "${data.data.asset.name}" created successfully.`);
+      setShowCreateModal(false);
+      setNewName('');
+      setNewDesc('');
+      fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Error executing asset creation.');
     } finally {
@@ -167,19 +157,14 @@ export const AssetsPage: React.FC = () => {
     setActionSubmitting(true);
     setError(null);
     try {
-      const res = await apiFetch(`/api/assets/${asset.id}/mint`, {
+      await apiJson(`/api/assets/${asset.id}/mint`, {
         method: 'POST',
         body: JSON.stringify({
-          reason: 'Initial protocol issuance on Aptos Testnet',
+          reason: 'Initial protocol issuance on Aptos',
         }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setActionSuccess(`Asset #${asset.assetNumber} anchored & minted.`);
-        fetchAssets();
-      } else {
-        setError(data.error?.message || 'Failed to mint asset.');
-      }
+      setActionSuccess(`Asset #${asset.assetNumber} anchored & minted.`);
+      fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Error executing asset mint.');
     } finally {
@@ -208,21 +193,16 @@ export const AssetsPage: React.FC = () => {
     }
 
     try {
-      const res = await apiFetch(endpoint, {
+      await apiJson(endpoint, {
         method: 'POST',
         body: JSON.stringify(bodyData),
       });
-      const data = await res.json();
-      if (data.success) {
-        setActionSuccess(`Asset #${selectedAsset.assetNumber} updated: ${showActionModal.toUpperCase()}`);
-        setShowActionModal(null);
-        setTargetIdentityId('');
-        setActionReason('');
-        setSelectedAsset(null);
-        fetchAssets();
-      } else {
-        setError(data.error?.message || `Action ${showActionModal} failed.`);
-      }
+      setActionSuccess(`Asset #${selectedAsset.assetNumber} updated: ${showActionModal.toUpperCase()}`);
+      setShowActionModal(null);
+      setTargetIdentityId('');
+      setActionReason('');
+      setSelectedAsset(null);
+      fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Network error processing state transition.');
     } finally {
@@ -236,9 +216,10 @@ export const AssetsPage: React.FC = () => {
     setShowHistoryModal(true);
     setHistoryLoading(true);
     try {
-      const res = await apiFetch(`/api/assets/${asset.id}`);
-      const data = await res.json();
-      if (data.success && data.data.asset.ownershipHistory) {
+      const data = await apiJson<{ success: boolean; data: { asset: { ownershipHistory?: OwnershipRecord[] } } }>(
+        `/api/assets/${asset.id}`
+      );
+      if (data.data.asset.ownershipHistory) {
         setHistoryRecords(data.data.asset.ownershipHistory);
       }
     } catch (err) {

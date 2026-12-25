@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
+const emailField = z
+  .string({ required_error: 'Email is required' })
+  .trim()
+  .toLowerCase()
+  .regex(/^[^\s@]+@[^\s@]+$/, { message: 'Invalid email address format' });
+
 export const registerSchema = z.object({
-  email: z
-    .string({ required_error: 'Email is required' })
-    .email({ message: 'Invalid email address format' })
-    .trim()
-    .toLowerCase(),
+  email: emailField,
   password: z
     .string({ required_error: 'Password is required' })
     .min(8, { message: 'Password must be at least 8 characters long' }),
@@ -35,11 +37,7 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string({ required_error: 'Email is required' })
-    .email({ message: 'Invalid email address format' })
-    .trim()
-    .toLowerCase(),
+  email: emailField,
   password: z
     .string({ required_error: 'Password is required' })
     .min(1, { message: 'Password cannot be empty' }),

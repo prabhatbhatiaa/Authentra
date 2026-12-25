@@ -1,32 +1,39 @@
-import axios from 'axios';
+const API_BASE = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL || ''
+).replace(/\/$/, '');
 
-const api = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+export function apiUrl(path: string): string {
+  return path.startsWith('/') ? `${API_BASE}${path}` : path;
+}
 
-// Request interceptor to attach JWT token
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('authentra_token');
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
+export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(options.headers || {});
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
   }
-  return config;
-});
 
-// Response interceptor to handle session expiration
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
-      localStorage.removeItem('authentra_token');
+  return fetch(apiUrl(path), {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+}
+
+export async function apiJson<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await apiFetch(path, options);
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    if (response.status === 401 && !window.location.pathname.includes('/login')) {
       localStorage.removeItem('authentra_user');
-      window.dispatchEvent(new Event('authentra_logout'));
+      window.dispatchEvent(new Event('authentra_auth_change'));
     }
-    return Promise.reject(error);
+    let errorMsg = data.error?.message || `HTTP error ${response.status}`;
+    if (data.error?.details && Array.isArray(data.error.details) && data.error.details.length > 0) {
+      errorMsg = data.error.details.map((d: { message: string }) => d.message).join('. ');
+    }
+    throw new Error(errorMsg);
   }
-);
 
-export default api;
+  return data as T;
+}

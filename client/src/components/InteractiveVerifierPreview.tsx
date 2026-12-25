@@ -16,6 +16,7 @@ import { Badge, StatusBadge, Tone } from './ui/Badge';
 import { CopyButton } from './ui/CopyButton';
 import { JsonView } from './ui/JsonView';
 import { truncateMiddle } from '../lib/format';
+import { apiFetch } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface VerificationResult {
@@ -84,7 +85,7 @@ export function InteractiveVerifierPreview() {
     setOffline(false);
 
     try {
-      const res = await fetch(`/api/verification/verify/${encodeURIComponent(clean)}`);
+      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(clean)}`);
       const json = await res.json();
       if (json.success && json.data) {
         setResult(json.data);

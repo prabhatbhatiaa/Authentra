@@ -21,6 +21,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Modal } from '../components/ui/Modal';
 import { StatusBadge } from '../components/ui/Badge';
 import { formatDateTime, truncateMiddle } from '../lib/format';
+import { apiFetch } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface Asset {
@@ -110,15 +111,11 @@ export const AssetsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('ALL');
   const [search, setSearch] = useState('');
 
-  const token = localStorage.getItem('authentra_token');
-
   const fetchAssets = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/assets', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch('/api/assets');
       const data = await res.json();
       if (data.success) {
         setAssets(data.data.assets);
@@ -141,12 +138,8 @@ export const AssetsPage: React.FC = () => {
     setActionSubmitting(true);
     setError(null);
     try {
-      const res = await fetch('/api/assets', {
+      const res = await apiFetch('/api/assets', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           name: newName,
           description: newDesc,
@@ -174,12 +167,8 @@ export const AssetsPage: React.FC = () => {
     setActionSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/assets/${asset.id}/mint`, {
+      const res = await apiFetch(`/api/assets/${asset.id}/mint`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           reason: 'Initial protocol issuance on Aptos Testnet',
         }),
@@ -219,12 +208,8 @@ export const AssetsPage: React.FC = () => {
     }
 
     try {
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(bodyData),
       });
       const data = await res.json();
@@ -251,9 +236,7 @@ export const AssetsPage: React.FC = () => {
     setShowHistoryModal(true);
     setHistoryLoading(true);
     try {
-      const res = await fetch(`/api/assets/${asset.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch(`/api/assets/${asset.id}`);
       const data = await res.json();
       if (data.success && data.data.asset.ownershipHistory) {
         setHistoryRecords(data.data.asset.ownershipHistory);

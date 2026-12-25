@@ -1,5 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { authService } from '../services/auth.service.js';
+import { config } from '../config/index.js';
+import { revokeToken } from '../utils/security.js';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: config.env === 'production',
+  sameSite: 'lax' as const,
+  path: '/',
+};
 
 export class AuthController {
   // POST /api/auth/register
@@ -11,6 +20,10 @@ export class AuthController {
       };
 
       const result = await authService.register(req.body, clientMeta);
+      res.cookie('authentra_token', result.token, {
+        ...COOKIE_OPTIONS,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
       res.status(201).json({
         success: true,
         message: 'Account and cryptographic identity created successfully.',
@@ -40,6 +53,10 @@ export class AuthController {
       };
 
       const result = await authService.login(req.body, clientMeta);
+      res.cookie('authentra_token', result.token, {
+        ...COOKIE_OPTIONS,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
       res.status(200).json({
         success: true,
         message: 'Authentication successful.',
@@ -104,10 +121,15 @@ export class AuthController {
         userAgent: req.headers['user-agent'],
       };
 
+      if (req.authToken) {
+        revokeToken(req.authToken);
+      }
+
       if (req.user?.userId) {
         await authService.logout(req.user.userId, clientMeta);
       }
 
+      res.clearCookie('authentra_token', COOKIE_OPTIONS);
       res.status(200).json({
         success: true,
         message: 'Logged out successfully.',

@@ -19,6 +19,7 @@ import { ActionBadge } from '../components/ui/Badge';
 import { JsonView } from '../components/ui/JsonView';
 import { CopyButton } from '../components/ui/CopyButton';
 import { formatDateTime, formatRelative, truncateMiddle } from '../lib/format';
+import { apiFetch } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface AuditEventItem {
@@ -76,15 +77,12 @@ export const AuditPage: React.FC = () => {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
-  const token = localStorage.getItem('authentra_token');
-
   const handleSyncBlockchain = async () => {
     setSyncing(true);
     setSyncNotice(null);
     try {
-      const res = await fetch('/api/blockchain/sync', {
+      const res = await apiFetch('/api/blockchain/sync', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
       if (data.success && data.data) {
@@ -105,9 +103,7 @@ export const AuditPage: React.FC = () => {
 
   const fetchMetadata = async () => {
     try {
-      const res = await fetch('/api/audit/metadata', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch('/api/audit/metadata');
       const data = await res.json();
       if (data.success && data.data) {
         setActionsList(data.data.actions || []);
@@ -131,9 +127,7 @@ export const AuditPage: React.FC = () => {
         if (selectedAction !== 'ALL') queryParams.append('action', selectedAction);
         if (selectedEntity !== 'ALL') queryParams.append('entity', selectedEntity);
 
-        const res = await fetch(`/api/audit?${queryParams.toString()}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch(`/api/audit?${queryParams.toString()}`);
         const data = await res.json();
 
         if (data.success && data.data) {
@@ -148,7 +142,7 @@ export const AuditPage: React.FC = () => {
         setLoading(false);
       }
     },
-    [token, selectedAction, selectedEntity]
+    [selectedAction, selectedEntity]
   );
 
   useEffect(() => {

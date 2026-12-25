@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { prisma } from '../config/db.js';
 import { hashPassword, verifyPassword, signToken, AuthTokenPayload } from '../utils/security.js';
 import { generateCryptographicIdentity } from '../utils/did.js';
@@ -20,32 +21,38 @@ export class AuthService {
       };
     }
 
-    // 2. Resolve or create organization
+    // 2. Create isolated organization for the new registrant (never auto-join existing tenants)
     let organizationId: string;
     if (input.organizationName) {
-      const slug = input.organizationName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      let org = await prisma.organization.findUnique({ where: { slug } });
-      if (!org) {
-        org = await prisma.organization.create({
-          data: {
-            name: input.organizationName,
-            slug,
-          },
-        });
+      const slug = input.organizationName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const existingOrg = await prisma.organization.findUnique({ where: { slug } });
+      if (existingOrg) {
+        throw {
+          statusCode: 409,
+          code: 'ORGANIZATION_EXISTS',
+          message: 'An organization with this name already exists. Request an administrator invite to join.',
+        };
       }
+      const org = await prisma.organization.create({
+        data: {
+          name: input.organizationName,
+          slug,
+        },
+      });
       organizationId = org.id;
     } else {
-      // Use root or default organization
-      let defaultOrg = await prisma.organization.findFirst();
-      if (!defaultOrg) {
-        defaultOrg = await prisma.organization.create({
-          data: {
-            name: 'Authentra Organization',
-            slug: 'authentra-org',
-          },
-        });
-      }
-      organizationId = defaultOrg.id;
+      const suffix = crypto.randomBytes(3).toString('hex');
+      const base = input.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'workspace';
+      const org = await prisma.organization.create({
+        data: {
+          name: `${base} Workspace`,
+          slug: `${base}-${suffix}`,
+        },
+      });
+      organizationId = org.id;
     }
 
     // 3. Hash password with Argon2id
@@ -79,16 +86,16 @@ export class AuthService {
         },
       });
 
-      // Find or create default USER role
-      let userRole = await tx.role.findFirst({
-        where: { name: 'USER' },
-      });
+      // Assign ADMIN role for the newly created organization (fallback to USER)
+      const assignedRole =
+        (await tx.role.findFirst({ where: { name: 'ADMIN' } })) ||
+        (await tx.role.findFirst({ where: { name: 'USER' } }));
 
-      if (userRole) {
+      if (assignedRole) {
         await tx.userRole.create({
           data: {
             userId: user.id,
-            roleId: userRole.id,
+            roleId: assignedRole.id,
           },
         });
       }
@@ -111,7 +118,7 @@ export class AuthService {
         },
       });
 
-      return { user, identity, roles: userRole ? ['USER'] : [] };
+      return { user, identity, roles: assignedRole ? [assignedRole.name] : [] };
     });
 
     // 6. Sign JWT session token

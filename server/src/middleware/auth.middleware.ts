@@ -7,27 +7,44 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthTokenPayload;
+      authToken?: string;
     }
   }
 }
 
-// Verify Bearer JWT token, check active user status, and attach payload to req.user
+function readCookie(cookieHeader: string | undefined, name: string): string | null {
+  if (!cookieHeader) return null;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(pair.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+// Verify Bearer JWT or HttpOnly cookie, check active user status, and attach payload
 export const authenticate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    const cookieToken = readCookie(req.headers.cookie, 'authentra_token');
+    const token = bearerToken || cookieToken;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!token) {
       res.status(401).json({
         success: false,
         error: {
           code: 'UNAUTHORIZED',
-          message: 'Authentication token missing or invalid format (Bearer token required).',
+          message: 'Authentication token missing or invalid format.',
         },
       });
       return;
     }
 
-    const token = authHeader.split(' ')[1];
     const payload = verifyToken(token);
 
     if (!payload) {
@@ -58,6 +75,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     }
 
     req.user = payload;
+    req.authToken = token;
     next();
   } catch (err) {
     next(err);

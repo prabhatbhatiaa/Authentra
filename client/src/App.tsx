@@ -6,6 +6,7 @@ import { UserProfile } from './types/auth.types';
 import { AppShell, HealthData } from './components/layout/AppShell';
 import { getNavItems, isTabId, TabId } from './components/layout/nav';
 import { LogoMark } from './components/ui/Logo';
+import { apiFetch } from './lib/api';
 
 // Route-level code splitting: visitors only download the landing page,
 // signed-in users only download the console pages they open.
@@ -64,7 +65,7 @@ export function App() {
   // Fetch API health
   const refreshHealth = () => {
     setLoadingHealth(true);
-    fetch('/api/health')
+    apiFetch('/api/health')
       .then((res) => res.json())
       .then((data: HealthData) => {
         setHealth(data);
@@ -75,27 +76,22 @@ export function App() {
       });
   };
 
-  // Check current session
+  // Check current session via HttpOnly cookie
   useEffect(() => {
     refreshHealth();
 
-    const token = localStorage.getItem('authentra_token');
-    if (token) {
-      authClient
-        .getMe()
-        .then((res) => {
-          setUser(res.data.user);
-          setCheckingAuth(false);
-        })
-        .catch(() => {
-          localStorage.removeItem('authentra_token');
-          localStorage.removeItem('authentra_user');
-          setUser(null);
-          setCheckingAuth(false);
-        });
-    } else {
-      setCheckingAuth(false);
-    }
+    authClient
+      .getMe()
+      .then((res) => {
+        setUser(res.data.user);
+        localStorage.setItem('authentra_user', JSON.stringify(res.data.user));
+        setCheckingAuth(false);
+      })
+      .catch(() => {
+        localStorage.removeItem('authentra_user');
+        setUser(null);
+        setCheckingAuth(false);
+      });
 
     const handleAuthChange = () => {
       const stored = localStorage.getItem('authentra_user');

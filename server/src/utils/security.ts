@@ -47,25 +47,55 @@ export interface AuthTokenPayload {
   identityId?: string;
   did?: string;
   roles: string[];
+  jti?: string;
+  exp?: number;
 }
 
-// Sign JWT session token
+const revokedTokens = new Map<string, number>();
+
+function pruneRevokedTokens(): void {
+  const now = Date.now();
+  for (const [jti, expMs] of revokedTokens.entries()) {
+    if (expMs <= now) {
+      revokedTokens.delete(jti);
+    }
+  }
+}
+
+// Sign JWT session token with unique jti for revocation support
 export function signToken(payload: AuthTokenPayload): string {
-  return jwt.sign(payload, config.jwt.secret, {
+  const jti = payload.jti || crypto.randomUUID();
+  return jwt.sign({ ...payload, jti }, config.jwt.secret, {
     expiresIn: config.jwt.expiresIn as any,
     issuer: 'authentra-api',
     audience: 'authentra-client',
   });
 }
 
-// Verify and decode JWT session token
+// Verify and decode JWT session token, rejecting revoked tokens
 export function verifyToken(token: string): AuthTokenPayload | null {
   try {
-    return jwt.verify(token, config.jwt.secret, {
+    const decoded = jwt.verify(token, config.jwt.secret, {
       issuer: 'authentra-api',
       audience: 'authentra-client',
     }) as AuthTokenPayload;
+    if (decoded.jti) {
+      pruneRevokedTokens();
+      if (revokedTokens.has(decoded.jti)) {
+        return null;
+      }
+    }
+    return decoded;
   } catch {
     return null;
+  }
+}
+
+// Revoke a JWT by its jti until its natural expiration
+export function revokeToken(token: string): void {
+  const decoded = verifyToken(token);
+  if (decoded?.jti) {
+    const expMs = decoded.exp ? decoded.exp * 1000 : Date.now() + 7 * 24 * 60 * 60 * 1000;
+    revokedTokens.set(decoded.jti, expMs);
   }
 }

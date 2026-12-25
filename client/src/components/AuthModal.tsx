@@ -50,7 +50,6 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
     try {
       if (mode === 'login') {
         const response = await authClient.login({ email, password });
-        localStorage.setItem('authentra_token', response.data.token);
         localStorage.setItem('authentra_user', JSON.stringify(response.data.user));
         setSuccessMsg('Session authenticated. Loading workspace…');
         setTimeout(() => {
@@ -64,7 +63,6 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
           lastName: lastName || undefined,
           organizationName: organizationName || undefined,
         });
-        localStorage.setItem('authentra_token', response.data.token);
         localStorage.setItem('authentra_user', JSON.stringify(response.data.user));
         setSuccessMsg('Account registered & DID derived. Initializing…');
         setTimeout(() => {

@@ -21,6 +21,7 @@ import { Panel } from '../components/ui/Panel';
 import { Badge, StatusBadge, Tone } from '../components/ui/Badge';
 import { CopyButton } from '../components/ui/CopyButton';
 import { formatDateTime, truncateMiddle } from '../lib/format';
+import { apiFetch } from '../lib/api';
 import { cn } from '../lib/cn';
 
 interface VerificationData {
@@ -167,7 +168,7 @@ export const VerifyPage: React.FC = () => {
     setResult(null);
 
     try {
-      const res = await fetch(`/api/verification/verify/${encodeURIComponent(searchTarget.trim())}`);
+      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(searchTarget.trim())}`);
       const data = await res.json();
 
       if (data.success && data.data) {

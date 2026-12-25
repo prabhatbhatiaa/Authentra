@@ -13,6 +13,7 @@ import { CapabilitiesSection } from '../components/landing/CapabilitiesSection';
 import { VerifierSection } from '../components/landing/VerifierSection';
 import { ClosingCta } from '../components/landing/ClosingCta';
 import { Footer } from '../components/landing/Footer';
+import { apiFetch } from '../lib/api';
 import { scrollToId, startSmoothScroll, stopSmoothScroll } from '../lib/smoothScroll';
 
 // three.js is large; load the WebGL field after the page's text has painted.
@@ -52,7 +53,7 @@ export function LandingPage({
 
   // Live Aptos ledger height for the hero and footer
   useEffect(() => {
-    fetch('/api/blockchain/status')
+    apiFetch('/api/blockchain/status')
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data?.ledger?.blockHeight) {

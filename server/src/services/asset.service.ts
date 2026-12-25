@@ -1,5 +1,6 @@
-import crypto from 'crypto';
 import { prisma } from '../config/db.js';
+import { config } from '../config/index.js';
+import { hashMetadata } from '../utils/security.js';
 import { blockchainService } from './blockchain.service.js';
 
 export interface AssetActorMeta {
@@ -75,8 +76,7 @@ export class AssetService {
     }
 
     const initialOwnerAddress = asset.currentOwner?.walletAddress || '0x0';
-    const metadataString = JSON.stringify(asset.metadata || {});
-    const metadataHash = crypto.createHash('sha256').update(metadataString).digest('hex');
+    const metadataHash = hashMetadata(asset.metadata as Record<string, unknown>);
 
     let txHash: string | null = null;
     let blockHeight: bigint | null = null;
@@ -96,7 +96,10 @@ export class AssetService {
         blockHeight = onChainRes.blockHeight || null;
         gasUsed = onChainRes.gasUsed || null;
       } catch (chainErr: any) {
-        // Fallback: If on-chain fails or gas faucet not yet loaded, log notice
+        if (config.env === 'production') {
+          throw new Error(`On-chain asset mint failed: ${chainErr.message || chainErr}`);
+        }
+        // Fallback in non-production when faucet/gas isn't funded yet
         console.warn(`[AssetService] On-chain mint notice: ${chainErr.message}`);
       }
     }
@@ -114,7 +117,7 @@ export class AssetService {
           assetId: asset.id,
           metadata: {
             metadataHash,
-            chain: 'aptos:testnet',
+            chain: `aptos:${config.blockchain.network}`,
           },
         } as any,
       });

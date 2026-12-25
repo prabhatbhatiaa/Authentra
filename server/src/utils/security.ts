@@ -1,6 +1,25 @@
+import crypto from 'crypto';
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
+
+// Serialize values with recursively sorted object keys for deterministic hashing
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+}
+
+// Compute deterministic SHA-256 hex digest of asset metadata
+export function hashMetadata(metadata: Record<string, unknown> | null | undefined): string {
+  return crypto.createHash('sha256').update(canonicalJson(metadata || {})).digest('hex');
+}
 
 // Hash password with Argon2id
 export async function hashPassword(password: string): Promise<string> {

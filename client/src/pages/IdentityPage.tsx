@@ -185,6 +185,8 @@ export function IdentityPage() {
   }
 
   const verified = identity.verificationStatus === 'VERIFIED';
+  const canVerify =
+    identity.user.roles.includes('ADMIN') || identity.user.permissions.includes('ROLE_ASSIGN');
 
   return (
     <div className="space-y-8 sm:space-y-10">
@@ -201,14 +203,16 @@ export function IdentityPage() {
           </>
         }
         actions={
-          <button
-            onClick={handleToggleVerification}
-            disabled={actionLoading}
-            className={verified ? 'btn-secondary' : 'btn-primary'}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            {actionLoading ? 'Updating…' : verified ? 'Set pending verification' : 'Verify identity'}
-          </button>
+          canVerify ? (
+            <button
+              onClick={handleToggleVerification}
+              disabled={actionLoading}
+              className={verified ? 'btn-secondary' : 'btn-primary'}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {actionLoading ? 'Updating…' : verified ? 'Set pending verification' : 'Verify identity'}
+            </button>
+          ) : undefined
         }
       />
 

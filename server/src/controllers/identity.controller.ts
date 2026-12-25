@@ -74,6 +74,7 @@ export class IdentityController {
         id,
         status,
         req.user?.userId || 'SYSTEM',
+        req.user?.organizationId || '',
         reason,
         clientMeta
       );
@@ -112,6 +113,7 @@ export class IdentityController {
         id,
         verificationStatus,
         req.user?.userId || 'SYSTEM',
+        req.user?.organizationId || '',
         notes,
         clientMeta
       );

@@ -6,6 +6,7 @@ import { config } from './config/index.js';
 import { prisma } from './config/db.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 
 // Security Middleware
@@ -38,12 +39,26 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Health / Status Check Endpoint with DB probe
 app.get('/api/health', async (req: Request, res: Response) => {
   try {
+    if (config.env === 'production') {
+      await prisma.$queryRaw`SELECT 1`;
+      res.status(200).json({
+        status: 'healthy',
+        service: 'Authentra API Engine',
+        version: '1.0.0',
+        environment: config.env,
+        database: {
+          connected: true,
+        },
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+
     const [userCount, orgCount, assetCount] = await Promise.all([
       prisma.user.count(),
       prisma.organization.count(),
       prisma.asset.count(),
     ]);
-
 
     res.status(200).json({
       status: 'healthy',
@@ -67,7 +82,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
       service: 'Authentra API Engine',
       database: {
         connected: false,
-        error: dbErr.message,
+        error: config.env === 'production' ? 'Database unavailable' : dbErr.message,
       },
       timestamp: new Date().toISOString(),
     });

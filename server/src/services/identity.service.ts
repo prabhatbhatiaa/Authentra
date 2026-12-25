@@ -1,4 +1,5 @@
 import { prisma } from '../config/db.js';
+import { config } from '../config/index.js';
 import { IdentityStatus, VerificationStatus } from '@prisma/client';
 
 export class IdentityService {
@@ -88,7 +89,7 @@ export class IdentityService {
             id: `${identity.did}#key-1`,
             type: 'Ed25519VerificationKey2020',
             controller: identity.did,
-            blockchainAccountId: `aptos:testnet:${identity.walletAddress}`,
+            blockchainAccountId: `aptos:${config.blockchain.network}:${identity.walletAddress}`,
           },
         ],
         authentication: [`${identity.did}#key-1`],
@@ -97,17 +98,13 @@ export class IdentityService {
     };
   }
 
-  // Look up identity by DID string
+  // Look up identity by DID string (public resolver - no PII exposed)
   async getIdentityByDid(did: string) {
     const identity = await prisma.identity.findUnique({
       where: { did },
       include: {
         user: {
           select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
             organization: {
               select: {
                 id: true,
@@ -158,11 +155,17 @@ export class IdentityService {
     identityId: string,
     status: IdentityStatus,
     actorId: string,
+    actorOrgId: string,
     reason?: string,
     clientMeta?: { ipAddress?: string; userAgent?: string }
   ) {
     const identity = await prisma.identity.findUnique({
       where: { id: identityId },
+      include: {
+        user: {
+          select: { organizationId: true },
+        },
+      },
     });
 
     if (!identity) {
@@ -170,6 +173,14 @@ export class IdentityService {
         statusCode: 404,
         code: 'IDENTITY_NOT_FOUND',
         message: 'Identity not found.',
+      };
+    }
+
+    if (identity.user.organizationId !== actorOrgId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot modify an identity outside your organization.',
       };
     }
 
@@ -203,11 +214,17 @@ export class IdentityService {
     identityId: string,
     verificationStatus: VerificationStatus,
     actorId: string,
+    actorOrgId: string,
     notes?: string,
     clientMeta?: { ipAddress?: string; userAgent?: string }
   ) {
     const identity = await prisma.identity.findUnique({
       where: { id: identityId },
+      include: {
+        user: {
+          select: { organizationId: true },
+        },
+      },
     });
 
     if (!identity) {
@@ -215,6 +232,14 @@ export class IdentityService {
         statusCode: 404,
         code: 'IDENTITY_NOT_FOUND',
         message: 'Identity not found.',
+      };
+    }
+
+    if (identity.user.organizationId !== actorOrgId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot modify an identity outside your organization.',
       };
     }
 

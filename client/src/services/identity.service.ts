@@ -1,6 +1,8 @@
 import { ApiResponse } from '../types/auth.types';
 import { DetailedIdentity, ResolveIdentityResponse } from '../types/identity.types';
 
+const API_BASE = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('authentra_token');
   const headers = new Headers(options.headers || {});
@@ -10,7 +12,8 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(url, {
+  const targetUrl = url.startsWith('/') ? `${API_BASE}${url}` : url;
+  const response = await fetch(targetUrl, {
     ...options,
     headers,
   });

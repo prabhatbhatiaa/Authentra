@@ -1,5 +1,5 @@
-import crypto from 'crypto';
 import { prisma } from '../config/db.js';
+import { hashMetadata } from '../utils/security.js';
 import { blockchainService } from './blockchain.service.js';
 
 export type VerificationVerdict = 
@@ -176,9 +176,8 @@ export class VerificationService {
       };
     }
 
-    // 2. Compute local cryptographic metadata hash
-    const metadataString = JSON.stringify(asset.metadata || {});
-    const computedHash = crypto.createHash('sha256').update(metadataString).digest('hex');
+    // 2. Compute deterministic cryptographic metadata hash
+    const computedHash = hashMetadata(asset.metadata as Record<string, unknown>);
 
     // 3. Query Aptos on-chain state
     let onChainAsset = null;

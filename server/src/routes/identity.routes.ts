@@ -37,7 +37,7 @@ router.patch(
 router.post(
   '/:id/verify',
   authenticate,
-  authorize('IDENTITY_READ'),
+  authorize('ROLE_ASSIGN'),
   validateRequest(updateVerificationStatusSchema),
   (req, res, next) => identityController.updateVerification(req, res, next)
 );

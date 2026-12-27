@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://authentra.vercel.app/sitemap.xml
+Sitemap: https://authentra-pb.vercel.app/sitemap.xml

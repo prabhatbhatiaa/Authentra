@@ -181,16 +181,22 @@ export const AssetsPage: React.FC = () => {
     setError(null);
 
     let endpoint = '';
-    const bodyData: Record<string, string> = { reason: actionReason };
+    const bodyData: Record<string, string | undefined> = {};
+    const trimmedReason = actionReason.trim();
 
     if (showActionModal === 'assign') {
       endpoint = `/api/assets/${selectedAsset.id}/assign`;
-      bodyData.identityId = targetIdentityId;
+      bodyData.targetIdentityId = targetIdentityId.trim();
+      if (trimmedReason) {
+        bodyData.notes = trimmedReason;
+      }
     } else if (showActionModal === 'transfer') {
       endpoint = `/api/assets/${selectedAsset.id}/transfer`;
-      bodyData.toIdentityId = targetIdentityId;
+      bodyData.targetIdentityId = targetIdentityId.trim();
+      bodyData.reason = trimmedReason;
     } else if (showActionModal === 'revoke') {
       endpoint = `/api/assets/${selectedAsset.id}/revoke`;
+      bodyData.reason = trimmedReason;
     }
 
     try {

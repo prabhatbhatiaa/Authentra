@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://authentra-api.onrender.com/api/:path*"
+      "destination": "https://authentra-api-4v49.onrender.com/api/:path*"
     },
     {
       "source": "/((?!assets/|favicon\\.svg|og-image\\.svg|robots\\.txt|sitemap\\.xml|site\\.webmanifest).*)",

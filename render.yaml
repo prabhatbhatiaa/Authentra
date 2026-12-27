@@ -3,7 +3,7 @@ services:
     name: authentra-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run prisma:generate && npm run build:server
+    buildCommand: npm install --include=dev && npm run prisma:generate && npm run build:server
     startCommand: npx prisma migrate deploy && npm run start --workspace=server
     healthCheckPath: /api/health
     envVars:

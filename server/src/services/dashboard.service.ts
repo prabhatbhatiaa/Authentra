@@ -64,17 +64,17 @@ export class DashboardService {
         where: { organizationId },
         _count: { status: true },
       }),
-      prisma.blockchainTransaction.count(),
+      prisma.blockchainTransaction.count({
+        where: { asset: { organizationId } },
+      }),
       prisma.blockchainTransaction.findMany({
+        where: { asset: { organizationId } },
         orderBy: { submittedAt: 'desc' },
         take: 5,
       }),
       prisma.auditEvent.findMany({
         where: {
-          OR: [
-            { actor: { organizationId } },
-            { actorId: null },
-          ],
+          actor: { organizationId },
         },
         include: {
           actor: {
@@ -142,16 +142,19 @@ export class DashboardService {
         blockHeight: tx.blockHeight ? tx.blockHeight.toString() : null,
         submittedAt: tx.submittedAt.toISOString(),
       })),
-      recentActivity: recentEvents.map((evt) => ({
-        id: evt.id,
-        action: evt.action,
-        entity: evt.entity,
-        actorName: evt.actor
-          ? `${evt.actor.firstName} ${evt.actor.lastName}`
-          : 'System Provisioner',
-        actorEmail: evt.actor ? evt.actor.email : 'system@authentra.internal',
-        createdAt: evt.createdAt.toISOString(),
-      })),
+      recentActivity: recentEvents.map((evt) => {
+        const fullName = evt.actor
+          ? [evt.actor.firstName, evt.actor.lastName].filter(Boolean).join(' ').trim()
+          : '';
+        return {
+          id: evt.id,
+          action: evt.action,
+          entity: evt.entity,
+          actorName: evt.actor ? fullName || evt.actor.email : 'System Provisioner',
+          actorEmail: evt.actor ? evt.actor.email : 'system@authentra.internal',
+          createdAt: evt.createdAt.toISOString(),
+        };
+      }),
     };
   }
 }

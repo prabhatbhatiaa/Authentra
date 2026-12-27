@@ -18,18 +18,9 @@ export class AuditService {
     const skip = (page - 1) * limit;
 
     const whereClause: any = {
-      // Scope queries to users belonging to the caller's organization
-      OR: [
-        {
-          actor: {
-            organizationId,
-          },
-        },
-        {
-          // Capture system-level events (like migrations or root provisioning)
-          actorId: null,
-        },
-      ],
+      actor: {
+        organizationId,
+      },
     };
 
     if (filters.action && filters.action !== 'ALL') {
@@ -47,10 +38,18 @@ export class AuditService {
     if (filters.startDate || filters.endDate) {
       whereClause.createdAt = {};
       if (filters.startDate) {
-        whereClause.createdAt.gte = new Date(filters.startDate);
+        const start = new Date(filters.startDate);
+        if (Number.isNaN(start.getTime())) {
+          throw { statusCode: 400, code: 'INVALID_DATE', message: 'Invalid startDate parameter.' };
+        }
+        whereClause.createdAt.gte = start;
       }
       if (filters.endDate) {
-        whereClause.createdAt.lte = new Date(filters.endDate);
+        const end = new Date(filters.endDate);
+        if (Number.isNaN(end.getTime())) {
+          throw { statusCode: 400, code: 'INVALID_DATE', message: 'Invalid endDate parameter.' };
+        }
+        whereClause.createdAt.lte = end;
       }
     }
 
@@ -98,7 +97,9 @@ export class AuditService {
         actor: event.actor
           ? {
               id: event.actor.id,
-              name: `${event.actor.firstName} ${event.actor.lastName}`,
+              name:
+                [event.actor.firstName, event.actor.lastName].filter(Boolean).join(' ').trim() ||
+                event.actor.email,
               email: event.actor.email,
               did: event.actor.identity?.did || null,
               walletAddress: event.actor.identity?.walletAddress || null,
@@ -128,15 +129,18 @@ export class AuditService {
     };
   }
 
-  // Returns distinct actions and entities present in the DB so UI dropdowns stay current
-  async getAuditMetadata() {
+  // Returns distinct actions and entities present in the org so UI dropdowns stay current
+  async getAuditMetadata(organizationId: string) {
+    const where = { actor: { organizationId } };
     const [actions, entities] = await Promise.all([
       prisma.auditEvent.findMany({
+        where,
         select: { action: true },
         distinct: ['action'],
         orderBy: { action: 'asc' },
       }),
       prisma.auditEvent.findMany({
+        where,
         select: { entity: true },
         distinct: ['entity'],
         orderBy: { entity: 'asc' },

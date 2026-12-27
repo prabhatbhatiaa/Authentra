@@ -82,33 +82,35 @@ export class VerificationService {
     const cleanId = identifier.trim();
 
     // user 101, #101 ya AST-101 kuch bhi daal sakta hai, teeno handle karo
+    const assetInclude = {
+      organization: true,
+      currentOwner: {
+        include: {
+          user: { select: { firstName: true, lastName: true } },
+        },
+      },
+      ownerships: {
+        include: {
+          identity: {
+            include: {
+              user: { select: { firstName: true, lastName: true } },
+            },
+          },
+        },
+        orderBy: { validFrom: 'desc' as const },
+      },
+      transactions: {
+        orderBy: { submittedAt: 'desc' as const },
+      },
+    };
+
     let asset = null;
     const isNum = /^\d+$/.test(cleanId) || /^#\d+$/.test(cleanId) || /^AST-\d+$/i.test(cleanId);
     if (isNum) {
       const num = parseInt(cleanId.replace(/[^\d]/g, ''), 10);
       asset = await prisma.asset.findFirst({
         where: { assetNumber: num },
-        include: {
-          organization: true,
-          currentOwner: {
-            include: {
-              user: { select: { firstName: true, lastName: true, email: true } },
-            },
-          },
-          ownerships: {
-            include: {
-              identity: {
-                include: {
-                  user: { select: { firstName: true, lastName: true } },
-                },
-              },
-            },
-            orderBy: { validFrom: 'desc' },
-          },
-          transactions: {
-            orderBy: { submittedAt: 'desc' },
-          },
-        },
+        include: assetInclude,
       });
     }
 
@@ -120,27 +122,7 @@ export class VerificationService {
             { name: { equals: cleanId, mode: 'insensitive' } },
           ],
         },
-        include: {
-          organization: true,
-          currentOwner: {
-            include: {
-              user: { select: { firstName: true, lastName: true, email: true } },
-            },
-          },
-          ownerships: {
-            include: {
-              identity: {
-                include: {
-                  user: { select: { firstName: true, lastName: true } },
-                },
-              },
-            },
-            orderBy: { validFrom: 'desc' },
-          },
-          transactions: {
-            orderBy: { submittedAt: 'desc' },
-          },
-        },
+        include: assetInclude,
       });
     }
 
@@ -309,7 +291,10 @@ export class VerificationService {
               did: asset.currentOwner.did,
               walletAddress: asset.currentOwner.walletAddress,
               name: asset.currentOwner.user
-                ? `${asset.currentOwner.user.firstName} ${asset.currentOwner.user.lastName}`
+                ? [asset.currentOwner.user.firstName, asset.currentOwner.user.lastName]
+                    .filter(Boolean)
+                    .join(' ')
+                    .trim() || 'Enterprise Custodian'
                 : 'Enterprise Custodian',
               verificationStatus: asset.currentOwner.verificationStatus,
             }
@@ -342,7 +327,8 @@ export class VerificationService {
         intervalNumber: asset.ownerships.length - idx,
         status: o.status,
         custodianName: o.identity.user
-          ? `${o.identity.user.firstName} ${o.identity.user.lastName}`
+          ? [o.identity.user.firstName, o.identity.user.lastName].filter(Boolean).join(' ').trim() ||
+            'Cryptographic DID'
           : 'Cryptographic DID',
         custodianDid: o.identity.did,
         custodianWallet: o.identity.walletAddress,

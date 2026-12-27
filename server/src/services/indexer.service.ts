@@ -49,9 +49,12 @@ export class IndexerService {
     for (const tx of onChainTxs) {
       if (tx.type !== 'user_transaction' || !tx.hash) continue;
 
+      const payloadFunction = tx.payload?.function || '';
+      if (!payloadFunction.startsWith(`${moduleAddress}::`)) continue;
+
       const txHash = tx.hash;
       const gasUsed = tx.gas_used ? BigInt(tx.gas_used) : null;
-      const blockHeight = tx.version ? BigInt(tx.version) : null;
+      const blockHeight = tx.block_height ? BigInt(tx.block_height) : null;
       const senderAddress = tx.sender || moduleAddress;
 
       const existingTx = await prisma.blockchainTransaction.findUnique({
@@ -61,8 +64,7 @@ export class IndexerService {
       let txRecord = existingTx;
 
       if (!existingTx) {
-        let txType: any = 'ASSET_MINT';
-        const payloadFunction = tx.payload?.function || '';
+        let txType: any = null;
 
         if (payloadFunction.includes('register_identity')) {
           txType = 'IDENTITY_REGISTRATION';
@@ -70,6 +72,8 @@ export class IndexerService {
           txType = 'ROLE_ASSIGNMENT';
         } else if (payloadFunction.includes('revoke_role')) {
           txType = 'ROLE_REVOCATION';
+        } else if (payloadFunction.includes('mint_asset')) {
+          txType = 'ASSET_MINT';
         } else if (payloadFunction.includes('assign_asset')) {
           txType = 'ASSET_ASSIGNMENT';
         } else if (payloadFunction.includes('transfer_asset')) {
@@ -77,6 +81,8 @@ export class IndexerService {
         } else if (payloadFunction.includes('revoke_asset')) {
           txType = 'ASSET_REVOCATION';
         }
+
+        if (!txType) continue;
 
         // aptos timestamp microseconds me hota hai, JS Date ko ms chahiye
         const submittedMs = Number(tx.timestamp || Date.now() * 1000) / 1000;
@@ -98,53 +104,60 @@ export class IndexerService {
       }
 
       if (Array.isArray(tx.events) && txRecord) {
-        for (const evt of tx.events) {
+        const existingEvents = await prisma.auditEvent.findMany({
+          where: { transactionId: txRecord.id },
+          select: { metadata: true },
+        });
+        const indexedKeys = new Set(
+          existingEvents.map((e) => {
+            const meta = (e.metadata as Record<string, unknown> | null) || {};
+            return `${meta.eventIndex ?? ''}:${meta.eventType ?? ''}`;
+          })
+        );
+
+        for (let idx = 0; idx < tx.events.length; idx++) {
+          const evt = tx.events[idx];
           const eventType = evt.type || '';
           if (!eventType.includes(moduleAddress) && !eventType.includes('authentra')) continue;
 
-          const existingEvent = await prisma.auditEvent.findFirst({
-            where: {
+          const dedupKey = `${idx}:${eventType}`;
+          if (indexedKeys.has(dedupKey)) continue;
+
+          let action = 'ONCHAIN_EVENT';
+          let entity = 'BLOCKCHAIN';
+
+          if (eventType.includes('IdentityCreated')) {
+            action = 'ONCHAIN_IDENTITY_CREATED';
+            entity = 'IDENTITY';
+          } else if (eventType.includes('RoleAssigned')) {
+            action = 'ONCHAIN_ROLE_ASSIGNED';
+            entity = 'USER_ROLE';
+          } else if (eventType.includes('AssetMinted')) {
+            action = 'ONCHAIN_ASSET_MINTED';
+            entity = 'ASSET';
+          } else if (eventType.includes('AssetTransferred')) {
+            action = 'ONCHAIN_ASSET_TRANSFERRED';
+            entity = 'ASSET';
+          } else if (eventType.includes('AssetRevoked')) {
+            action = 'ONCHAIN_ASSET_REVOKED';
+            entity = 'ASSET';
+          }
+
+          await prisma.auditEvent.create({
+            data: {
+              action,
+              entity,
               transactionId: txRecord.id,
-              action: { contains: 'ONCHAIN_' },
+              metadata: {
+                eventIndex: idx,
+                eventType,
+                eventData: evt.data || {},
+                source: `APTOS_${network.toUpperCase()}_INDEXER`,
+              },
+              createdAt: new Date(),
             },
           });
-
-          if (!existingEvent) {
-            let action = 'ONCHAIN_EVENT';
-            let entity = 'BLOCKCHAIN';
-
-            if (eventType.includes('IdentityCreated')) {
-              action = 'ONCHAIN_IDENTITY_CREATED';
-              entity = 'IDENTITY';
-            } else if (eventType.includes('RoleAssigned')) {
-              action = 'ONCHAIN_ROLE_ASSIGNED';
-              entity = 'USER_ROLE';
-            } else if (eventType.includes('AssetMinted')) {
-              action = 'ONCHAIN_ASSET_MINTED';
-              entity = 'ASSET';
-            } else if (eventType.includes('AssetTransferred')) {
-              action = 'ONCHAIN_ASSET_TRANSFERRED';
-              entity = 'ASSET';
-            } else if (eventType.includes('AssetRevoked')) {
-              action = 'ONCHAIN_ASSET_REVOKED';
-              entity = 'ASSET';
-            }
-
-            await prisma.auditEvent.create({
-              data: {
-                action,
-                entity,
-                transactionId: txRecord.id,
-                metadata: {
-                  eventType,
-                  eventData: evt.data || {},
-                  source: 'APTOS_TESTNET_INDEXER',
-                },
-                createdAt: new Date(),
-              },
-            });
-            syncedEventsCount++;
-          }
+          syncedEventsCount++;
         }
       }
     }

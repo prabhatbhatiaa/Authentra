@@ -24,14 +24,24 @@ export class AuditController {
         success: true,
         data: results,
       });
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.statusCode) {
+        res.status(error.statusCode).json({
+          success: false,
+          error: {
+            code: error.code || 'INVALID_QUERY',
+            message: error.message,
+          },
+        });
+        return;
+      }
       next(error);
     }
   }
 
   async getAuditMetadata(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const metadata = await auditService.getAuditMetadata();
+      const metadata = await auditService.getAuditMetadata(req.user!.organizationId);
       res.status(200).json({
         success: true,
         data: metadata,

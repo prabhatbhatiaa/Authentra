@@ -8,7 +8,7 @@ import {
   CommittedTransactionResponse,
   UserTransactionResponse,
 } from '@aptos-labs/ts-sdk';
-import { config } from '../config/index';
+import { config } from '../config/index.js';
 
 export interface BlockchainSubmissionResult {
   success: boolean;

@@ -19,7 +19,11 @@ function readCookie(cookieHeader: string | undefined, name: string): string | nu
     if (idx === -1) continue;
     const key = pair.slice(0, idx).trim();
     if (key === name) {
-      return decodeURIComponent(pair.slice(idx + 1).trim());
+      try {
+        return decodeURIComponent(pair.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;

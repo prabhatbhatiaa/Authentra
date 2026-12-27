@@ -1,6 +1,20 @@
 import { Request, Response, NextFunction } from 'express';
 import { assetService } from '../services/asset.service.js';
 
+function handleServiceError(error: any, res: Response, next: NextFunction) {
+  if (error?.statusCode) {
+    res.status(error.statusCode).json({
+      success: false,
+      error: {
+        code: error.code || 'ASSET_OPERATION_FAILED',
+        message: error.message,
+      },
+    });
+    return;
+  }
+  next(error);
+}
+
 export class AssetController {
   async createAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
@@ -75,7 +89,7 @@ export class AssetController {
         data: result,
       });
     } catch (error) {
-      next(error);
+      handleServiceError(error, res, next);
     }
   }
 
@@ -98,7 +112,7 @@ export class AssetController {
         data: result,
       });
     } catch (error) {
-      next(error);
+      handleServiceError(error, res, next);
     }
   }
 
@@ -121,7 +135,7 @@ export class AssetController {
         data: result,
       });
     } catch (error) {
-      next(error);
+      handleServiceError(error, res, next);
     }
   }
 
@@ -145,7 +159,7 @@ export class AssetController {
         data: result,
       });
     } catch (error) {
-      next(error);
+      handleServiceError(error, res, next);
     }
   }
 

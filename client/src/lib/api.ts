@@ -8,7 +8,8 @@ export function apiUrl(path: string): string {
 
 export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers || {});
-  if (options.body && !headers.has('Content-Type')) {
+  const isFormOrBlob = options.body instanceof FormData || options.body instanceof Blob;
+  if (options.body && !isFormOrBlob && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -21,17 +22,26 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
 
 export async function apiJson<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await apiFetch(path, options);
-  const data = await response.json();
+  const rawText = await response.text();
+  let data: any = null;
 
-  if (!response.ok || !data.success) {
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!response.ok || !data?.success) {
     // 401 aaye toh local cached user hata ke listeners ko notify kar do
-    if (response.status === 401 && !window.location.pathname.includes('/login')) {
+    if (response.status === 401) {
       localStorage.removeItem('authentra_user');
       window.dispatchEvent(new Event('authentra_auth_change'));
     }
 
-    let errorMsg = data.error?.message || `HTTP error ${response.status}`;
-    const details = data.error?.details;
+    let errorMsg = data?.error?.message || `HTTP error ${response.status}`;
+    const details = data?.error?.details;
     if (Array.isArray(details) && details.length > 0) {
       errorMsg = details.map((d: { message: string }) => d.message).join('. ');
     }

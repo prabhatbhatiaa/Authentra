@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Building2, Lock, Mail, UserPlus } from 'lucide-react';
 import { authClient } from '../services/auth.service';
@@ -34,6 +34,15 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +56,7 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
         localStorage.setItem('authentra_user', JSON.stringify(response.data.user));
         setSuccessMsg('Session authenticated. Loading workspace…');
         // thoda delay diya taaki success banner dikh jaye
-        setTimeout(() => {
+        redirectTimerRef.current = window.setTimeout(() => {
           onSuccess(response.data.user);
         }, 500);
       } else {
@@ -60,13 +69,12 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
         });
         localStorage.setItem('authentra_user', JSON.stringify(response.data.user));
         setSuccessMsg('Account registered & DID derived. Initializing…');
-        setTimeout(() => {
+        redirectTimerRef.current = window.setTimeout(() => {
           onSuccess(response.data.user);
         }, 500);
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please verify credentials.');
-    } finally {
       setLoading(false);
     }
   };
@@ -195,13 +203,14 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
 
         <div>
           <label className="label" htmlFor="auth-password">
-            Password
+            Password {mode === 'register' && <span className="text-fg-subtle">(min 8 chars)</span>}
           </label>
           <IconInput
             id="auth-password"
             icon={Lock}
             type="password"
             required
+            minLength={mode === 'register' ? 8 : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••••"

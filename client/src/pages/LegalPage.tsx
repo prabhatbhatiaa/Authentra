@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Database,
@@ -139,6 +139,10 @@ export function LegalPage({
   const [activeDocId, setActiveDocId] = useState<LegalDocId>(initialDoc);
   const [copiedHash, setCopiedHash] = useState(false);
 
+  useEffect(() => {
+    setActiveDocId(initialDoc);
+  }, [initialDoc]);
+
   const currentDoc = LEGAL_DOCS[activeDocId] ?? LEGAL_DOCS.privacy;
   const otherDocs = LEGAL_DOC_LIST.filter((d) => d.id !== activeDocId);
 
@@ -149,10 +153,19 @@ export function LegalPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCopyHash = () => {
-    navigator.clipboard.writeText(currentDoc.docHash);
-    setCopiedHash(true);
-    setTimeout(() => setCopiedHash(false), 2000);
+  // anchor link se hash overwrite hota tha, isliye direct scrollIntoView use kar rahe
+  const scrollToSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleCopyHash = async () => {
+    try {
+      await navigator.clipboard.writeText(currentDoc.docHash);
+      setCopiedHash(true);
+      setTimeout(() => setCopiedHash(false), 2000);
+    } catch {
+      setCopiedHash(false);
+    }
   };
 
   return (
@@ -271,15 +284,16 @@ export function LegalPage({
               <ol className="mt-4 space-y-2.5 border-l border-line/[0.08]">
                 {currentDoc.sections.map((sec, idx) => (
                   <li key={sec.id}>
-                    <a
-                      href={`#${sec.id}`}
-                      className="-ml-px flex gap-3 border-l border-transparent pl-4 text-[13.5px] leading-snug text-fg-muted transition-colors hover:border-fg/40 hover:text-fg"
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection(sec.id)}
+                      className="-ml-px flex w-full gap-3 border-l border-transparent pl-4 text-left text-[13.5px] leading-snug text-fg-muted transition-colors hover:border-fg/40 hover:text-fg"
                     >
                       <span className="w-7 shrink-0 font-mono text-[11px] text-fg-subtle">
                         {idx + 1}
                       </span>
                       <span>{sec.cleanTitle}</span>
-                    </a>
+                    </button>
                   </li>
                 ))}
               </ol>

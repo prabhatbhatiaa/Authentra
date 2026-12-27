@@ -21,6 +21,8 @@ const ParticleField = lazy(() => import('../components/three/ParticleField').the
 
 interface LandingPageProps {
   user?: UserProfile | null;
+  initialAuthMode?: 'login' | 'register' | null;
+  onConsumeInitialAuth?: () => void;
   onGoToDashboard?: () => void;
   onLoginSuccess: (user: UserProfile) => void;
   isDark: boolean;
@@ -35,15 +37,25 @@ const manifestoPoints = [
 
 export function LandingPage({
   user,
+  initialAuthMode,
+  onConsumeInitialAuth,
   onGoToDashboard,
   onLoginSuccess,
   isDark,
   onToggleTheme,
 }: LandingPageProps) {
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [showAuthModal, setShowAuthModal] = useState(Boolean(initialAuthMode));
+  const [authMode, setAuthMode] = useState<'login' | 'register'>(initialAuthMode ?? 'login');
   const [showManifesto, setShowManifesto] = useState(false);
   const [blockHeight, setBlockHeight] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialAuthMode) {
+      setAuthMode(initialAuthMode);
+      setShowAuthModal(true);
+      onConsumeInitialAuth?.();
+    }
+  }, [initialAuthMode, onConsumeInitialAuth]);
 
   // smooth scroll sirf landing page pe rakhna hai
   useEffect(() => {

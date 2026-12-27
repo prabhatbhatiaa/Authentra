@@ -19,7 +19,7 @@ const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default:
 
 // reload pe active tab hash se utha rahe
 function tabFromHash(): TabId {
-  const raw = window.location.hash.replace(/^#\/?/, '');
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   if (!raw || raw === 'landing' || raw === 'home') {
     return 'landing';
   }
@@ -47,6 +47,7 @@ export function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
   const [currentTab, setCurrentTab] = useState<TabId>(tabFromHash);
+  const [pendingAuthMode, setPendingAuthMode] = useState<'login' | 'register' | null>(null);
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('authentra_theme');
@@ -93,9 +94,14 @@ export function App() {
 
     const handleAuthChange = () => {
       const stored = localStorage.getItem('authentra_user');
-      if (stored) {
+      if (!stored) {
+        setUser(null);
+        return;
+      }
+      try {
         setUser(JSON.parse(stored));
-      } else {
+      } catch {
+        localStorage.removeItem('authentra_user');
         setUser(null);
       }
     };
@@ -141,6 +147,7 @@ export function App() {
     return (
       <Suspense fallback={<SessionSplash label="Loading document" />}>
         <LegalPage
+          key={currentTab}
           initialDoc={currentTab}
           onGoHome={() => {
             navigate('landing');
@@ -151,11 +158,8 @@ export function App() {
           onOpenAuth={
             !user
               ? (mode) => {
+                  setPendingAuthMode(mode);
                   navigate('landing');
-                  setTimeout(() => {
-                    const evt = new CustomEvent('authentra_open_auth', { detail: { mode } });
-                    window.dispatchEvent(evt);
-                  }, 50);
                 }
               : undefined
           }
@@ -169,6 +173,8 @@ export function App() {
       <Suspense fallback={<SessionSplash label="Loading" />}>
         <LandingPage
           user={user}
+          initialAuthMode={pendingAuthMode}
+          onConsumeInitialAuth={() => setPendingAuthMode(null)}
           onGoToDashboard={() => navigate('dashboard')}
           onLoginSuccess={(loggedUser) => {
             setUser(loggedUser);

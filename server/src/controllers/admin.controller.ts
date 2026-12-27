@@ -43,13 +43,14 @@ export class AdminController {
   async assignRole(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const actorId = req.user!.userId;
+      const actorOrgId = req.user!.organizationId;
       const { userId, roleId } = req.body;
       const clientMeta = {
         ipAddress: req.ip || req.socket.remoteAddress,
         userAgent: req.headers['user-agent'],
       };
 
-      const result = await adminService.assignRole(actorId, userId, roleId, clientMeta);
+      const result = await adminService.assignRole(actorId, actorOrgId, userId, roleId, clientMeta);
       res.status(200).json({
         success: true,
         message: result.message,
@@ -72,13 +73,14 @@ export class AdminController {
   async revokeRole(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const actorId = req.user!.userId;
+      const actorOrgId = req.user!.organizationId;
       const { userId, roleId } = req.body;
       const clientMeta = {
         ipAddress: req.ip || req.socket.remoteAddress,
         userAgent: req.headers['user-agent'],
       };
 
-      const result = await adminService.revokeRole(actorId, userId, roleId, clientMeta);
+      const result = await adminService.revokeRole(actorId, actorOrgId, userId, roleId, clientMeta);
       res.status(200).json({
         success: true,
         message: result.message,
@@ -101,6 +103,7 @@ export class AdminController {
   async updateUserStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const actorId = req.user!.userId;
+      const actorOrgId = req.user!.organizationId;
       const { userId } = req.params;
       const { status, reason } = req.body;
       const clientMeta = {
@@ -108,7 +111,7 @@ export class AdminController {
         userAgent: req.headers['user-agent'],
       };
 
-      const updated = await adminService.updateUserStatus(actorId, userId, status, reason, clientMeta);
+      const updated = await adminService.updateUserStatus(actorId, actorOrgId, userId, status, reason, clientMeta);
       res.status(200).json({
         success: true,
         message: `User status updated to ${status}.`,

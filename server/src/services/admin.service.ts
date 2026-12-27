@@ -62,7 +62,11 @@ export class AdminService {
         },
         _count: {
           select: {
-            userRoles: true,
+            userRoles: {
+              where: {
+                user: { organizationId },
+              },
+            },
           },
         },
       },
@@ -102,6 +106,7 @@ export class AdminService {
   // khud ka role change karna block hai, warna admin khud ko lockout ya escalate kar lega
   async assignRole(
     actorId: string,
+    actorOrganizationId: string,
     targetUserId: string,
     roleId: string,
     clientMeta?: { ipAddress?: string; userAgent?: string }
@@ -126,6 +131,15 @@ export class AdminService {
       };
     }
 
+    // dusre org ke user ko touch nahi karne dena
+    if (targetUser.organizationId !== actorOrganizationId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot modify roles for a user outside your organization.',
+      };
+    }
+
     const role = await prisma.role.findUnique({
       where: { id: roleId },
     });
@@ -135,6 +149,14 @@ export class AdminService {
         statusCode: 404,
         code: 'ROLE_NOT_FOUND',
         message: 'Role not found.',
+      };
+    }
+
+    if (role.organizationId !== null && role.organizationId !== actorOrganizationId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot assign a role that belongs to another organization.',
       };
     }
 
@@ -184,6 +206,7 @@ export class AdminService {
 
   async revokeRole(
     actorId: string,
+    actorOrganizationId: string,
     targetUserId: string,
     roleId: string,
     clientMeta?: { ipAddress?: string; userAgent?: string }
@@ -208,6 +231,14 @@ export class AdminService {
       };
     }
 
+    if (targetUser.organizationId !== actorOrganizationId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot revoke roles for a user outside your organization.',
+      };
+    }
+
     const role = await prisma.role.findUnique({
       where: { id: roleId },
     });
@@ -217,6 +248,14 @@ export class AdminService {
         statusCode: 404,
         code: 'ROLE_NOT_FOUND',
         message: 'Role not found.',
+      };
+    }
+
+    if (role.organizationId !== null && role.organizationId !== actorOrganizationId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot revoke a role that belongs to another organization.',
       };
     }
 
@@ -268,6 +307,7 @@ export class AdminService {
 
   async updateUserStatus(
     actorId: string,
+    actorOrganizationId: string,
     targetUserId: string,
     status: UserStatus,
     reason?: string,
@@ -278,6 +318,26 @@ export class AdminService {
         statusCode: 400,
         code: 'SELF_MODIFICATION_PROHIBITED',
         message: 'Security policy: You cannot change your own account status.',
+      };
+    }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: targetUserId },
+    });
+
+    if (!targetUser) {
+      throw {
+        statusCode: 404,
+        code: 'USER_NOT_FOUND',
+        message: 'Target user account not found.',
+      };
+    }
+
+    if (targetUser.organizationId !== actorOrganizationId) {
+      throw {
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'Cannot modify account status for a user outside your organization.',
       };
     }
 

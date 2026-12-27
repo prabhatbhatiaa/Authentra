@@ -105,12 +105,13 @@ async function main() {
 
   const createdRoles = new Map<string, string>();
   for (const r of rolesDef) {
+    // system roles global rakho (organizationId: null) taaki naye orgs ko bhi dikhe
     const roleRecord = await prisma.role.create({
       data: {
         name: r.name,
         description: r.description,
         isSystem: r.isSystem,
-        organizationId: testOrg.id,
+        organizationId: null,
       },
     });
     createdRoles.set(r.name, roleRecord.id);

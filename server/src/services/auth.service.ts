@@ -20,13 +20,22 @@ export class AuthService {
     }
 
     // naye user ko existing org me auto-join nahi hone dena, hamesha alag tenant banao
-    let organizationId: string;
+    let orgName: string;
+    let orgSlug: string;
+
     if (input.organizationName) {
-      const slug = input.organizationName
+      orgName = input.organizationName.trim();
+      orgSlug = orgName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      const existingOrg = await prisma.organization.findUnique({ where: { slug } });
+
+      const existingOrg = await prisma.organization.findFirst({
+        where: {
+          OR: [{ slug: orgSlug }, { name: orgName }],
+        },
+      });
+
       if (existingOrg) {
         throw {
           statusCode: 409,
@@ -34,32 +43,27 @@ export class AuthService {
           message: 'An organization with this name already exists. Request an administrator invite to join.',
         };
       }
-      const org = await prisma.organization.create({
-        data: {
-          name: input.organizationName,
-          slug,
-        },
-      });
-      organizationId = org.id;
     } else {
       const suffix = crypto.randomBytes(3).toString('hex');
       const emailPrefix = input.email.split('@')[0].toLowerCase();
       const sanitizedBase = emailPrefix.replace(/[^a-z0-9]+/g, '-').slice(0, 24);
       const base = sanitizedBase || 'workspace';
-      const org = await prisma.organization.create({
-        data: {
-          name: `${base} Workspace`,
-          slug: `${base}-${suffix}`,
-        },
-      });
-      organizationId = org.id;
+      orgName = `${base} Workspace (${suffix})`;
+      orgSlug = `${base}-${suffix}`;
     }
 
     const passwordHash = await hashPassword(input.password);
     const { did, walletAddress } = generateCryptographicIdentity(input.walletAddress);
 
-    // user, identity aur role ek hi transaction me create karo taaki aadha data na bache
+    // org, user, identity aur role ek hi transaction me create karo taaki orphan data na bache
     const result = await prisma.$transaction(async (tx) => {
+      const org = await tx.organization.create({
+        data: {
+          name: orgName,
+          slug: orgSlug,
+        },
+      });
+
       const user = await tx.user.create({
         data: {
           email: input.email,
@@ -67,7 +71,7 @@ export class AuthService {
           firstName: input.firstName || null,
           lastName: input.lastName || null,
           status: UserStatus.ACTIVE,
-          organizationId,
+          organizationId: org.id,
         },
       });
 
@@ -82,6 +86,7 @@ export class AuthService {
       });
 
       const assignedRole =
+        (await tx.role.findFirst({ where: { name: 'ADMIN', organizationId: null } })) ||
         (await tx.role.findFirst({ where: { name: 'ADMIN' } })) ||
         (await tx.role.findFirst({ where: { name: 'USER' } }));
 
@@ -106,13 +111,15 @@ export class AuthService {
             email: user.email,
             did: identity.did,
             walletAddress: identity.walletAddress,
-            organizationId,
+            organizationId: org.id,
           },
         },
       });
 
-      return { user, identity, roles: assignedRole ? [assignedRole.name] : [] };
+      return { organizationId: org.id, user, identity, roles: assignedRole ? [assignedRole.name] : [] };
     });
+
+    const { organizationId } = result;
 
     const tokenPayload: AuthTokenPayload = {
       userId: result.user.id,
@@ -175,20 +182,21 @@ export class AuthService {
       };
     }
 
-    if (user.status !== UserStatus.ACTIVE) {
-      throw {
-        statusCode: 403,
-        code: 'ACCOUNT_INACTIVE',
-        message: `Your account is ${user.status.toLowerCase()}. Please contact an administrator.`,
-      };
-    }
-
+    // password pehle check karo warna suspended accounts enumerate ho jayenge
     const isValid = await verifyPassword(user.passwordHash, input.password);
     if (!isValid) {
       throw {
         statusCode: 401,
         code: 'INVALID_CREDENTIALS',
         message: 'Invalid email or password.',
+      };
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      throw {
+        statusCode: 403,
+        code: 'ACCOUNT_INACTIVE',
+        message: `Your account is ${user.status.toLowerCase()}. Please contact an administrator.`,
       };
     }
 

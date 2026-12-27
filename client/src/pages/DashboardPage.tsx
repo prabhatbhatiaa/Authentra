@@ -91,6 +91,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
   const firstName = user.firstName || user.email.split('@')[0];
   const assetTotal = data?.assets.total ?? 0;
 
+  // blockHeight string me aata hai API se, number me parse kar rahe
+  const parsedBlockHeight = data?.blockchain.blockHeight ? Number(data.blockchain.blockHeight) : null;
+
   const kpis: Array<{ label: string; value: number | null | undefined; sub: React.ReactNode }> = [
     {
       label: 'Assets under custody',
@@ -104,7 +107,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
     },
     {
       label: 'Ledger height',
-      value: data?.blockchain.blockHeight ? Number(data.blockchain.blockHeight) : null,
+      value: parsedBlockHeight,
       sub: `Epoch ${data?.blockchain.epoch ?? '—'} · ${(data?.blockchain.network ?? '—').toUpperCase()}`,
     },
     {
@@ -158,7 +161,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
         <StatusAlert type="error" title="Telemetry alert" message={error} onRetry={fetchMetrics} onDismiss={() => setError(null)} />
       )}
 
-      {/* KPI strip */}
       <section className="card grid grid-cols-2 overflow-hidden xl:grid-cols-4">
         {kpis.map((k, i) => (
           <div
@@ -187,7 +189,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
         ))}
       </section>
 
-      {/* Lifecycle distribution */}
       <Panel title="Lifecycle distribution" action={<span className="meta">{assetTotal} assets</span>}>
         <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-fg/[0.06]">
           {data &&
@@ -219,7 +220,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
       </Panel>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Activity */}
         <Panel
           className="xl:col-span-8"
           title="Recent operations"

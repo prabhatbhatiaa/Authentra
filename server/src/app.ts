@@ -6,17 +6,15 @@ import { config } from './config/index.js';
 import { prisma } from './config/db.js';
 
 const app = express();
+// reverse proxy ke piche real client IP chahiye rate limiter ke liye
 app.set('trust proxy', 1);
 
-
-// Security Middleware
 app.use(helmet());
 app.use(cors({
   origin: config.clientUrl,
   credentials: true,
 }));
 
-// Rate Limiting
 const limiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
   max: config.rateLimit.max,
@@ -32,13 +30,12 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-// Body Parsers
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Health / Status Check Endpoint with DB probe
 app.get('/api/health', async (req: Request, res: Response) => {
   try {
+    // prod me sirf SELECT 1 chalao, table counts public mat karo
     if (config.env === 'production') {
       await prisma.$queryRaw`SELECT 1`;
       res.status(200).json({
@@ -89,7 +86,6 @@ app.get('/api/health', async (req: Request, res: Response) => {
   }
 });
 
-// Mount Routes
 import authRoutes from './routes/auth.routes.js';
 import identityRoutes from './routes/identity.routes.js';
 import assetRoutes from './routes/asset.routes.js';
@@ -108,11 +104,6 @@ app.use('/api/verification', verificationRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-
-
-
-
-// Centralized 404 Handler
 app.use((req: Request, res: Response) => {
   res.status(404).json({
     success: false,
@@ -123,7 +114,6 @@ app.use((req: Request, res: Response) => {
   });
 });
 
-// Centralized Error Handling Middleware
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   console.error('[Unhandled Server Error]:', err);
   res.status(500).json({

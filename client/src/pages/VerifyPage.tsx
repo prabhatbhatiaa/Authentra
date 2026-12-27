@@ -102,7 +102,6 @@ const verdictMeta: Record<
   NOT_FOUND: { label: 'Not found', tone: 'neutral', ring: 'text-fg-subtle', text: 'text-fg-muted', icon: XCircle },
 };
 
-// Rotating seal stamped with the verdict.
 function VerdictSeal({ verdict }: { verdict: Verdict }) {
   const meta = verdictMeta[verdict];
   const Icon = meta.icon;
@@ -151,7 +150,7 @@ export const VerifyPage: React.FC = () => {
   const [result, setResult] = useState<VerificationData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Auto-fill query parameter if present in URL
+  // agar URL query me asset ya id ho toh seedha verify chala do
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const assetParam = params.get('asset') || params.get('id');
@@ -199,7 +198,6 @@ export const VerifyPage: React.FC = () => {
         description="Cross-check any asset against the PostgreSQL registry, live Aptos contract state, its continuous ownership intervals and SHA-256 anchors — in one query."
       />
 
-      {/* ── Query bar ───────────────────────────────────────────── */}
       <div>
         <form
           onSubmit={handleSearch}
@@ -253,7 +251,6 @@ export const VerifyPage: React.FC = () => {
 
       {loading && <DetailSkeleton />}
 
-      {/* ── Idle state: explain the three checks ────────────────── */}
       {!loading && !result && !error && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {howItWorks.map((step, i) => {
@@ -278,7 +275,6 @@ export const VerifyPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Result ──────────────────────────────────────────────── */}
       {result && (
         <div className="space-y-6">
           <div>

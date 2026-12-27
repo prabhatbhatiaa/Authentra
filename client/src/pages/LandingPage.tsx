@@ -16,7 +16,7 @@ import { Footer } from '../components/landing/Footer';
 import { apiFetch } from '../lib/api';
 import { scrollToId, startSmoothScroll, stopSmoothScroll } from '../lib/smoothScroll';
 
-// three.js is large; load the WebGL field after the page's text has painted.
+// three.js heavy hai toh landing text paint hone ke baad lazy load hoga
 const ParticleField = lazy(() => import('../components/three/ParticleField').then((m) => ({ default: m.ParticleField })));
 
 interface LandingPageProps {
@@ -45,13 +45,12 @@ export function LandingPage({
   const [showManifesto, setShowManifesto] = useState(false);
   const [blockHeight, setBlockHeight] = useState<string | null>(null);
 
-  // Inertial smooth scrolling for the marketing site only.
+  // smooth scroll sirf landing page pe rakhna hai
   useEffect(() => {
     startSmoothScroll();
     return () => stopSmoothScroll();
   }, []);
 
-  // Live Aptos ledger height for the hero and footer
   useEffect(() => {
     apiFetch('/api/blockchain/status')
       .then((res) => res.json())
@@ -63,7 +62,6 @@ export function LandingPage({
       .catch(() => {});
   }, []);
 
-  // Support programmatic auth modal triggers
   useEffect(() => {
     const onTrigger = (e: Event) => {
       const custom = e as CustomEvent<{ mode?: 'login' | 'register' }>;
@@ -87,7 +85,6 @@ export function LandingPage({
 
   return (
     <div className="relative min-h-screen">
-      {/* One WebGL object behind the whole page; sections steer it via data-scene. */}
       <Suspense fallback={null}>
         <ParticleField className="pointer-events-none fixed inset-0 z-0 animate-fade-in" />
       </Suspense>

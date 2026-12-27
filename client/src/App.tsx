@@ -8,8 +8,6 @@ import { getNavItems, isTabId, TabId } from './components/layout/nav';
 import { LogoMark } from './components/ui/Logo';
 import { apiFetch } from './lib/api';
 
-// Route-level code splitting: visitors only download the landing page,
-// signed-in users only download the console pages they open.
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const IdentityPage = lazy(() => import('./pages/IdentityPage').then((m) => ({ default: m.IdentityPage })));
@@ -19,10 +17,12 @@ const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default:
 const AdminPortalPage = lazy(() => import('./pages/AdminPortalPage').then((m) => ({ default: m.AdminPortalPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 
-// Read the active console tab or legal page from the URL hash (`#/assets` or `#/privacy`).
+// reload pe active tab hash se utha rahe
 function tabFromHash(): TabId {
   const raw = window.location.hash.replace(/^#\/?/, '');
-  if (!raw || raw === 'landing' || raw === 'home') return 'landing';
+  if (!raw || raw === 'landing' || raw === 'home') {
+    return 'landing';
+  }
   return isTabId(raw) ? raw : 'dashboard';
 }
 
@@ -48,11 +48,10 @@ export function App() {
   const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
   const [currentTab, setCurrentTab] = useState<TabId>(tabFromHash);
 
-  // Theme management
   const [isDark, setIsDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('authentra_theme');
     if (saved) return saved === 'dark';
-    return true; // Default to dark enterprise mode
+    return true;
   });
 
   useEffect(() => {
@@ -62,7 +61,6 @@ export function App() {
 
   const toggleTheme = () => setIsDark((prev) => !prev);
 
-  // Fetch API health
   const refreshHealth = () => {
     setLoadingHealth(true);
     apiFetch('/api/health')
@@ -76,7 +74,7 @@ export function App() {
       });
   };
 
-  // Check current session via HttpOnly cookie
+  // cookie se session verify hoga yaha
   useEffect(() => {
     refreshHealth();
 
@@ -106,7 +104,6 @@ export function App() {
     return () => window.removeEventListener('authentra_auth_change', handleAuthChange);
   }, []);
 
-  // Keep the active tab in sync with the URL so refresh and back/forward work.
   useEffect(() => {
     const onHashChange = () => setCurrentTab(tabFromHash());
     window.addEventListener('hashchange', onHashChange);
@@ -133,13 +130,13 @@ export function App() {
     refreshHealth();
   };
 
-  const isAdminOrManager = !!(user?.roles?.includes('ADMIN') || user?.roles?.includes('MANAGER'));
+  const roles = user?.roles ?? [];
+  const isAdminOrManager = roles.includes('ADMIN') || roles.includes('MANAGER');
 
   if (checkingAuth) {
     return <SessionSplash />;
   }
 
-  // If the visitor or user navigates to a legal document (#/privacy, #/terms, etc.)
   if (isLegalTab(currentTab)) {
     return (
       <Suspense fallback={<SessionSplash label="Loading document" />}>
@@ -155,7 +152,6 @@ export function App() {
             !user
               ? (mode) => {
                   navigate('landing');
-                  // Quick tick to allow LandingPage to mount and open auth
                   setTimeout(() => {
                     const evt = new CustomEvent('authentra_open_auth', { detail: { mode } });
                     window.dispatchEvent(evt);
@@ -168,7 +164,6 @@ export function App() {
     );
   }
 
-  // Marketing landing page (for visitors or users navigating to home)
   if (currentTab === 'landing' || !user) {
     return (
       <Suspense fallback={<SessionSplash label="Loading" />}>
@@ -187,8 +182,9 @@ export function App() {
   }
 
   const navItems = getNavItems(isAdminOrManager);
-  // Guard against a hash pointing at a tab this user cannot see.
-  const activeTab: TabId = navItems.some((n) => n.id === currentTab) ? currentTab : 'dashboard';
+  // agar hash me koi restricted tab hai toh dashboard pe fallback kar do
+  const hasTabAccess = navItems.some((item) => item.id === currentTab);
+  const activeTab: TabId = hasTabAccess ? currentTab : 'dashboard';
 
   const renderPage = () => {
     switch (activeTab) {

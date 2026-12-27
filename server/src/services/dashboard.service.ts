@@ -41,9 +41,8 @@ export interface DashboardMetrics {
 }
 
 export class DashboardService {
-  // Aggregate high-level metrics for an organization
   async getMetrics(organizationId: string): Promise<DashboardMetrics> {
-    // Run DB aggregation queries in parallel
+    // saari DB queries parallel chala rahe taaki dashboard fast load ho
     const [
       totalUsers,
       activeIdentities,
@@ -87,7 +86,6 @@ export class DashboardService {
       }),
     ]);
 
-    // Map grouped asset status counts
     const assetStats = {
       total: 0,
       draft: 0,
@@ -107,7 +105,6 @@ export class DashboardService {
       if (group.status === 'REVOKED') assetStats.revoked = count;
     }
 
-    // Query live Aptos network status
     let connected = false;
     let blockHeight: string | null = null;
     let epoch: string | null = null;

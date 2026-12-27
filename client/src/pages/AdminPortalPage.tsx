@@ -46,11 +46,11 @@ export function AdminPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Role assignment modal state
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [assignLoading, setAssignLoading] = useState<boolean>(false);
 
+  // teeno endpoints parallel me utha rahe taaki tab switch pe delay na ho
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -209,7 +209,6 @@ export function AdminPortalPage() {
         </div>
       ) : (
         <>
-          {/* ── Users ─────────────────────────────────────────── */}
           {activeTab === 'users' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -239,7 +238,6 @@ export function AdminPortalPage() {
                   </div>
                 ) : (
                   <>
-                    {/* Desktop */}
                     <div className="hidden overflow-x-auto md:block">
                       <table className="data-table">
                         <thead>
@@ -318,7 +316,6 @@ export function AdminPortalPage() {
                       </table>
                     </div>
 
-                    {/* Mobile */}
                     <ul className="divide-y divide-line/[0.06] md:hidden">
                       {users.map((u) => (
                         <li key={u.id} className="space-y-3.5 p-4">
@@ -380,7 +377,6 @@ export function AdminPortalPage() {
             </div>
           )}
 
-          {/* ── Roles ─────────────────────────────────────────── */}
           {activeTab === 'roles' && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {roles.map((r) => (
@@ -422,7 +418,6 @@ export function AdminPortalPage() {
             </div>
           )}
 
-          {/* ── Permissions ───────────────────────────────────── */}
           {activeTab === 'permissions' && permissionsData && (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {Object.entries(permissionsData.byCategory).map(([category, perms]) => (
@@ -454,7 +449,6 @@ export function AdminPortalPage() {
         </>
       )}
 
-      {/* ── Assign role ─────────────────────────────────────────── */}
       <Modal
         open={!!selectedUser}
         onClose={() => setSelectedUser(null)}

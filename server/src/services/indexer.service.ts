@@ -12,7 +12,6 @@ export interface IndexingResult {
 }
 
 export class IndexerService {
-  // Sync on-chain events and transactions from Aptos to PostgreSQL idempotently
   async syncBlockchainEvents(): Promise<IndexingResult> {
     const syncedAt = new Date().toISOString();
     const network = blockchainService.getNetwork();
@@ -26,7 +25,7 @@ export class IndexerService {
       latestBlockHeight = ledger?.block_height || null;
       ledgerVersion = ledger?.ledger_version || null;
     } catch {
-      // If node is briefly unreachable, proceed with local reconciliation
+      // node thodi der down ho toh bhi baaki sync try karte hain
     }
 
     let newTransactionsIndexed = 0;
@@ -45,11 +44,9 @@ export class IndexerService {
       };
     }
 
-    // 1. Fetch recent transactions for the module account from the Aptos fullnode
     const onChainTxs = await blockchainService.getAccountTransactions(moduleAddress, 50);
 
     for (const tx of onChainTxs) {
-      // We only index user transactions that succeeded
       if (tx.type !== 'user_transaction' || !tx.hash) continue;
 
       const txHash = tx.hash;
@@ -57,7 +54,6 @@ export class IndexerService {
       const blockHeight = tx.version ? BigInt(tx.version) : null;
       const senderAddress = tx.sender || moduleAddress;
 
-      // Check if this transaction already exists in our database
       const existingTx = await prisma.blockchainTransaction.findUnique({
         where: { txHash },
       });
@@ -65,7 +61,6 @@ export class IndexerService {
       let txRecord = existingTx;
 
       if (!existingTx) {
-        // Derive transaction type based on function payload
         let txType: any = 'ASSET_MINT';
         const payloadFunction = tx.payload?.function || '';
 
@@ -83,7 +78,8 @@ export class IndexerService {
           txType = 'ASSET_REVOCATION';
         }
 
-        // Store new transaction idempotently
+        // aptos timestamp microseconds me hota hai, JS Date ko ms chahiye
+        const submittedMs = Number(tx.timestamp || Date.now() * 1000) / 1000;
         txRecord = await prisma.blockchainTransaction.create({
           data: {
             txHash,
@@ -92,7 +88,7 @@ export class IndexerService {
             blockHeight,
             gasUsed,
             senderAddress,
-            submittedAt: new Date(Number(tx.timestamp || Date.now() * 1000) / 1000),
+            submittedAt: new Date(submittedMs),
             confirmedAt: new Date(),
           },
         });
@@ -101,13 +97,11 @@ export class IndexerService {
         skippedDuplicates++;
       }
 
-      // 2. Parse on-chain emitted events and sync to AuditEvent index idempotently
       if (Array.isArray(tx.events) && txRecord) {
         for (const evt of tx.events) {
           const eventType = evt.type || '';
           if (!eventType.includes(moduleAddress) && !eventType.includes('authentra')) continue;
 
-          // Check if this specific on-chain event was already indexed
           const existingEvent = await prisma.auditEvent.findFirst({
             where: {
               transactionId: txRecord.id,
@@ -166,7 +160,6 @@ export class IndexerService {
     };
   }
 
-  // Get current indexing status and metrics
   async getIndexingStatus() {
     const [totalIndexedTxs, totalOnChainAuditEvents, latestTx] = await Promise.all([
       prisma.blockchainTransaction.count(),
@@ -184,7 +177,7 @@ export class IndexerService {
     try {
       liveLedger = await blockchainService.getLedgerInfo();
     } catch {
-      // Keep null if disconnected
+      liveLedger = null;
     }
 
     return {

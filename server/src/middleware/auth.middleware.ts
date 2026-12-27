@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/db.js';
 import { verifyToken, AuthTokenPayload } from '../utils/security.js';
 
-// Extend Express Request interface to carry authenticated user context
 declare global {
   namespace Express {
     interface Request {
@@ -26,11 +25,14 @@ function readCookie(cookieHeader: string | undefined, name: string): string | nu
   return null;
 }
 
-// Verify Bearer JWT or HttpOnly cookie, check active user status, and attach payload
 export const authenticate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
-    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    let bearerToken: string | null = null;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      bearerToken = authHeader.split(' ')[1];
+    }
+
     const cookieToken = readCookie(req.headers.cookie, 'authentra_token');
     const token = bearerToken || cookieToken;
 
@@ -58,6 +60,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
       return;
     }
 
+    // yaha pe active status check zaruri hai warna suspended user purane token se ghus jayega
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
       select: { status: true },

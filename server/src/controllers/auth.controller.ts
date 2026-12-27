@@ -3,6 +3,7 @@ import { authService } from '../services/auth.service.js';
 import { config } from '../config/index.js';
 import { revokeToken } from '../utils/security.js';
 
+// httpOnly cookie se JS token nahi padh payega, XSS se bachav rahega
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: config.env === 'production',
@@ -11,7 +12,6 @@ const COOKIE_OPTIONS = {
 };
 
 export class AuthController {
-  // POST /api/auth/register
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const clientMeta = {
@@ -44,7 +44,6 @@ export class AuthController {
     }
   }
 
-  // POST /api/auth/login
   async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const clientMeta = {
@@ -77,7 +76,6 @@ export class AuthController {
     }
   }
 
-  // GET /api/auth/me
   async getMe(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user?.userId) {
@@ -113,7 +111,6 @@ export class AuthController {
     }
   }
 
-  // POST /api/auth/logout
   async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const clientMeta = {

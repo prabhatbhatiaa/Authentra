@@ -6,9 +6,7 @@ import { RegisterInput, LoginInput } from '../validators/auth.validator.js';
 import { UserStatus, IdentityStatus, VerificationStatus } from '@prisma/client';
 
 export class AuthService {
-  // Register user, create DID identity, assign default role, and log audit event
   async register(input: RegisterInput, clientMeta?: { ipAddress?: string; userAgent?: string }) {
-    // 1. Check for existing user
     const existingUser = await prisma.user.findUnique({
       where: { email: input.email },
     });
@@ -21,7 +19,7 @@ export class AuthService {
       };
     }
 
-    // 2. Create isolated organization for the new registrant (never auto-join existing tenants)
+    // naye user ko existing org me auto-join nahi hone dena, hamesha alag tenant banao
     let organizationId: string;
     if (input.organizationName) {
       const slug = input.organizationName
@@ -45,7 +43,9 @@ export class AuthService {
       organizationId = org.id;
     } else {
       const suffix = crypto.randomBytes(3).toString('hex');
-      const base = input.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'workspace';
+      const emailPrefix = input.email.split('@')[0].toLowerCase();
+      const sanitizedBase = emailPrefix.replace(/[^a-z0-9]+/g, '-').slice(0, 24);
+      const base = sanitizedBase || 'workspace';
       const org = await prisma.organization.create({
         data: {
           name: `${base} Workspace`,
@@ -55,15 +55,11 @@ export class AuthService {
       organizationId = org.id;
     }
 
-    // 3. Hash password with Argon2id
     const passwordHash = await hashPassword(input.password);
-
-    // 4. Derive Cryptographic Identity (DID + Aptos Account)
     const { did, walletAddress } = generateCryptographicIdentity(input.walletAddress);
 
-    // 5. Execute atomic transaction (User + Identity + Role Assignment + Audit Event)
+    // user, identity aur role ek hi transaction me create karo taaki aadha data na bache
     const result = await prisma.$transaction(async (tx) => {
-      // Create User
       const user = await tx.user.create({
         data: {
           email: input.email,
@@ -75,7 +71,6 @@ export class AuthService {
         },
       });
 
-      // Create Cryptographic Identity
       const identity = await tx.identity.create({
         data: {
           did,
@@ -86,7 +81,6 @@ export class AuthService {
         },
       });
 
-      // Assign ADMIN role for the newly created organization (fallback to USER)
       const assignedRole =
         (await tx.role.findFirst({ where: { name: 'ADMIN' } })) ||
         (await tx.role.findFirst({ where: { name: 'USER' } }));
@@ -100,7 +94,6 @@ export class AuthService {
         });
       }
 
-      // Record Audit Event
       await tx.auditEvent.create({
         data: {
           action: 'USER_REGISTERED',
@@ -121,7 +114,6 @@ export class AuthService {
       return { user, identity, roles: assignedRole ? [assignedRole.name] : [] };
     });
 
-    // 6. Sign JWT session token
     const tokenPayload: AuthTokenPayload = {
       userId: result.user.id,
       email: result.user.email,
@@ -153,11 +145,7 @@ export class AuthService {
     };
   }
 
-  /**
-   * Authenticate user, verify Argon2id hash, log audit event, return session token
-   */
   async login(input: LoginInput, clientMeta?: { ipAddress?: string; userAgent?: string }) {
-    // 1. Fetch user by email with identity and roles
     const user = await prisma.user.findUnique({
       where: { email: input.email },
       include: {
@@ -195,7 +183,6 @@ export class AuthService {
       };
     }
 
-    // 2. Verify password with Argon2id
     const isValid = await verifyPassword(user.passwordHash, input.password);
     if (!isValid) {
       throw {
@@ -205,17 +192,15 @@ export class AuthService {
       };
     }
 
-    // 3. Extract roles and permissions
     const roles = user.userRoles.map((ur) => ur.role.name);
-    const permissions = Array.from(
-      new Set(
-        user.userRoles.flatMap((ur) =>
-          ur.role.rolePermissions.map((rp) => rp.permission.name)
-        )
-      )
-    );
+    const permissionSet = new Set<string>();
+    for (const ur of user.userRoles) {
+      for (const rp of ur.role.rolePermissions) {
+        permissionSet.add(rp.permission.name);
+      }
+    }
+    const permissions = Array.from(permissionSet);
 
-    // 4. Record Audit Event for Login
     await prisma.auditEvent.create({
       data: {
         action: 'USER_LOGIN',
@@ -232,7 +217,6 @@ export class AuthService {
       },
     });
 
-    // 5. Sign Token
     const tokenPayload: AuthTokenPayload = {
       userId: user.id,
       email: user.email,
@@ -271,7 +255,6 @@ export class AuthService {
     };
   }
 
-  // Get full user profile, DID identity, and permissions
   async getCurrentUser(userId: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -337,7 +320,6 @@ export class AuthService {
     };
   }
 
-  // Log user logout in audit trail
   async logout(userId: string, clientMeta?: { ipAddress?: string; userAgent?: string }) {
     await prisma.auditEvent.create({
       data: {

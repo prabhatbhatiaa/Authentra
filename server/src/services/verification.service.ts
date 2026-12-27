@@ -77,12 +77,11 @@ export interface VerificationResult {
 }
 
 export class VerificationService {
-  // Verify asset by assetId (UUID/string) or assetNumber (e.g. 101, AST-101, #101)
   async verifyAsset(identifier: string): Promise<VerificationResult> {
     const verifiedAt = new Date().toISOString();
     const cleanId = identifier.trim();
 
-    // 1. Resolve Asset from PostgreSQL
+    // user 101, #101 ya AST-101 kuch bhi daal sakta hai, teeno handle karo
     let asset = null;
     const isNum = /^\d+$/.test(cleanId) || /^#\d+$/.test(cleanId) || /^AST-\d+$/i.test(cleanId);
     if (isNum) {
@@ -114,7 +113,6 @@ export class VerificationService {
     }
 
     if (!asset) {
-      // Try by UUID or Exact Name match
       asset = await prisma.asset.findFirst({
         where: {
           OR: [
@@ -146,7 +144,6 @@ export class VerificationService {
       });
     }
 
-    // Handle NOT_FOUND
     if (!asset) {
       return {
         verdict: 'NOT_FOUND',
@@ -176,10 +173,8 @@ export class VerificationService {
       };
     }
 
-    // 2. Compute deterministic cryptographic metadata hash
     const computedHash = hashMetadata(asset.metadata as Record<string, unknown>);
 
-    // 3. Query Aptos on-chain state
     let onChainAsset = null;
     let onChainHistory: any[] = [];
     let blockchainConnected = false;
@@ -197,10 +192,8 @@ export class VerificationService {
       blockchainConnected = false;
     }
 
-    // 4. Run Rigorous Verification Checks
     const checks: VerificationCheckItem[] = [];
 
-    // Check A: Database Record & Status
     checks.push({
       name: 'Cryptographic Registry Record',
       passed: true,
@@ -217,7 +210,6 @@ export class VerificationService {
       actual: asset.status,
     });
 
-    // Check B: Ownership Continuity
     const hasActiveOwner = !!asset.currentOwner;
     checks.push({
       name: 'Custodian Binding',
@@ -227,7 +219,6 @@ export class VerificationService {
         : 'Asset has no registered owner or custodian.',
     });
 
-    // Check C: Ownership Interval Continuity
     const openIntervals = asset.ownerships.filter((o) => o.validTo === null);
     const intervalsConsistent = isRevoked ? openIntervals.length === 0 : openIntervals.length <= 1;
     checks.push({
@@ -238,7 +229,6 @@ export class VerificationService {
         : `Anomaly detected: Found ${openIntervals.length} unclosed ownership intervals.`,
     });
 
-    // Check D: Blockchain State Verification
     let metadataMatched = false;
     let ownerMatched = false;
 
@@ -255,7 +245,6 @@ export class VerificationService {
         message: 'Asset has not been anchored to the Aptos smart contract yet or was recorded off-chain only.',
       });
     } else {
-      // Compare Metadata Hash
       metadataMatched = onChainAsset.metadataHash === computedHash;
       checks.push({
         name: 'Cryptographic Metadata Hash',
@@ -267,7 +256,7 @@ export class VerificationService {
         actual: computedHash,
       });
 
-      // Compare Owner Wallet Address
+      // lowercase compare kar rahe kyunki aptos address casing kabhi kabhi vary karti hai
       const currentWallet = asset.currentOwner?.walletAddress?.toLowerCase();
       const onChainOwner = onChainAsset.currentOwner?.toLowerCase();
       ownerMatched = !!currentWallet && !!onChainOwner && currentWallet === onChainOwner;
@@ -283,7 +272,6 @@ export class VerificationService {
       });
     }
 
-    // 5. Determine Overall Verdict
     let verdict: VerificationVerdict = 'VERIFIED';
     let verdictMessage = 'Asset metadata, ownership intervals, and cryptographic proof verified successfully.';
 
@@ -301,7 +289,6 @@ export class VerificationService {
       verdictMessage = 'Asset is validated in database registry but not yet anchored on-chain.';
     }
 
-    // Format serialized response
     return {
       verdict,
       verdictMessage,

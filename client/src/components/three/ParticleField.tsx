@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-// WebGL particle field that morphs between sections as you scroll
-// runs in a single THREE.Points draw call on the GPU
-
 const SHAPES = ['bio', 'crest', 'fingerprint', 'ledger', 'custody', 'orbits', 'scan', 'vault'] as const;
 type ShapeName = (typeof SHAPES)[number];
 
@@ -14,30 +11,27 @@ interface Stop {
   y: number;
   scale: number;
   opacity: number;
-  // Opacity on narrow screens where the object sits behind text.
   mobileOpacity: number;
   rx: number;
-  // Continuous rotation speed in rad/s while this stop holds.
   spin: number;
 }
 
-// Shape generators (return `count` xyz triples, radius ~1.5 - 2.8)
-
 function rand(seed: number) {
-  // Deterministic hash → [0,1) so shapes are identical between renders.
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-// Sample a point on the edges of an axis-aligned cube of size `s`.
 function cubeEdge(s: number, r1: number, r2: number, r3: number): [number, number, number] {
-  const axis = Math.floor(r1 * 3); // 0, 1 or 2 — the coordinate that varies
-  const side = Math.floor(r2 * 4); // which of the 4 parallel edges
+  const axis = Math.floor(r1 * 3);
+  const side = Math.floor(r2 * 4);
   const a = (side & 1) === 0 ? -1 : 1;
   const b = (side & 2) === 0 ? -1 : 1;
   const h = s / 2;
   const v = (r3 * 2 - 1) * h;
-  return axis === 0 ? [v, a * h, b * h] : axis === 1 ? [a * h, v, b * h] : [a * h, b * h, v];
+
+  if (axis === 0) return [v, a * h, b * h];
+  if (axis === 1) return [a * h, v, b * h];
+  return [a * h, b * h, v];
 }
 
 // hero morph: asset crystal <-> hypercube block seal
@@ -495,8 +489,6 @@ function vault(count: number): Float32Array {
   return out;
 }
 
-/* ── Shaders ──────────────────────────────────────────────────────────── */
-
 const vertexShader = /* glsl */ `
   attribute vec3 aS0;
   attribute vec3 aS1;
@@ -615,8 +607,6 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/* ── Helpers ──────────────────────────────────────────────────────────── */
-
 function cssColor(name: string): THREE.Color {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const [r, g, b] = raw.split(/\s+/).map(Number);
@@ -651,8 +641,6 @@ const quintic = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * t * (t * (t * 6 - 15) + 10);
 };
-
-/* ── Component ────────────────────────────────────────────────────────── */
 
 export function ParticleField({ className }: { className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -745,7 +733,6 @@ export function ParticleField({ className }: { className?: string }) {
     group.add(points);
     scene.add(group);
 
-    // ── Layout ──
     let width = 1;
     let height = 1;
     let halfW = 1;
@@ -764,14 +751,12 @@ export function ParticleField({ className }: { className?: string }) {
     };
     resize();
     window.addEventListener('resize', resize);
-    // Sections change height as fonts and data load; keep stop offsets fresh.
     const bodyObserver = new ResizeObserver(() => (stops = readStops()));
     bodyObserver.observe(document.body);
 
     const themeObserver = new MutationObserver(applyTheme);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    // ── Pointer parallax + interaction field ──
     let mx = 0;
     let my = 0;
     let tmx = 0;
@@ -789,7 +774,6 @@ export function ParticleField({ className }: { className?: string }) {
       window.addEventListener('pointerdown', onPress, { passive: true });
     }
 
-    // ── Smoothed state ──
     const state = { x: 0, y: 0, scale: 1, opacity: 0, rx: 0.35 };
     let anchor = window.scrollY + height * 0.5;
     let spin = 0;
@@ -798,27 +782,22 @@ export function ParticleField({ className }: { className?: string }) {
     let raf = 0;
     let running = false;
 
-    // ── Hero autonomous cycle (Astrolabe ⇄ Torus Lattice) + radial shimmer ──
     const CYC = { holdA: 4.5, morph: 3.2, holdB: 4.5, morphBack: 3.2 };
     const cycTotal = CYC.holdA + CYC.morph + CYC.holdB + CYC.morphBack;
     const SCAN_PERIOD = 7.5;
     const SCAN_DUR = 2.8;
     let cycleClock = 0;
-    let scanClock = 1.2; // first sweep arrives shortly after load
+    let scanClock = 1.2;
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // Follow the scroll anchor with frame-rate independent damping.
       const targetAnchor = window.scrollY + height * 0.5;
       const k = reduced ? 1 : 1 - Math.exp(-dt * 10);
       anchor += (targetAnchor - anchor) * k;
 
-      // Probe sits in the upper-third of the viewport (0.35 * height).
-      // Section `a` holds cleanly until section `b` actually enters the bottom
-      // of the viewport (b.top <= scrollY + 0.90 * height), morphing smoothly
-      // as `b` rises to the upper-third (t = 1 at probe == b.top, zero snap).
+      // scroll ke hisaab se next scene morph hota hai
       const probe = anchor - height * 0.15;
       let i = 0;
       while (i < stops.length - 1 && probe >= stops[i + 1].top) i++;
@@ -914,10 +893,10 @@ export function ParticleField({ className }: { className?: string }) {
       running = false;
       cancelAnimationFrame(raf);
     };
+    // tab hidden ho toh raf rok do warna faltu GPU use hoga
     const onVisibility = () => (document.hidden ? stop() : start());
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Let section layout settle (fonts, lazy content) before the first read.
     const settle = window.setTimeout(() => (stops = readStops()), 400);
     start();
 

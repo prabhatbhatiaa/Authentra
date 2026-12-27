@@ -3,7 +3,6 @@ import { config } from '../config/index.js';
 import { IdentityStatus, VerificationStatus } from '@prisma/client';
 
 export class IdentityService {
-  // Get identity by user ID with roles and asset counts
   async getIdentityByUserId(userId: string) {
     const identity = await prisma.identity.findUnique({
       where: { userId },
@@ -98,7 +97,7 @@ export class IdentityService {
     };
   }
 
-  // Look up identity by DID string (public resolver - no PII exposed)
+  // public DID resolver hai, isme email/naam jaisa koi PII mat bhejna
   async getIdentityByDid(did: string) {
     const identity = await prisma.identity.findUnique({
       where: { did },
@@ -150,7 +149,6 @@ export class IdentityService {
     };
   }
 
-  // Update identity status (ACTIVE, SUSPENDED, REVOKED)
   async updateStatus(
     identityId: string,
     status: IdentityStatus,
@@ -209,7 +207,6 @@ export class IdentityService {
     return updated;
   }
 
-  // Set identity verification status
   async updateVerification(
     identityId: string,
     verificationStatus: VerificationStatus,

@@ -64,16 +64,13 @@ export const AuditPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Available filter options fetched from the backend
   const [actionsList, setActionsList] = useState<string[]>([]);
   const [entitiesList, setEntitiesList] = useState<string[]>([]);
 
-  // Selected filter states
   const [selectedAction, setSelectedAction] = useState<string>('ALL');
   const [selectedEntity, setSelectedEntity] = useState<string>('ALL');
   const [selectedEvent, setSelectedEvent] = useState<AuditEventItem | null>(null);
 
-  // Blockchain indexer sync state
   const [syncing, setSyncing] = useState<boolean>(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
@@ -107,7 +104,7 @@ export const AuditPage: React.FC = () => {
       setActionsList(data.data.actions || []);
       setEntitiesList(data.data.entities || []);
     } catch {
-      // Non-critical, filter dropdowns will still have default choices
+      // metadata fail ho toh bhi default dropdowns kaam karenge
     }
   };
 
@@ -144,6 +141,7 @@ export const AuditPage: React.FC = () => {
     fetchMetadata();
   }, []);
 
+  // filter change hote hi page 1 se wapas fetch karna hai
   useEffect(() => {
     fetchAuditLogs(1);
   }, [fetchAuditLogs]);
@@ -185,7 +183,6 @@ export const AuditPage: React.FC = () => {
         <StatusAlert type="info" title="Indexer" message={syncNotice} onDismiss={() => setSyncNotice(null)} />
       )}
 
-      {/* ── Filters ─────────────────────────────────────────────── */}
       <div className="card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <span className="flex items-center gap-2 text-sm font-medium text-fg">
@@ -247,7 +244,6 @@ export const AuditPage: React.FC = () => {
         />
       )}
 
-      {/* ── Ledger ──────────────────────────────────────────────── */}
       <section className="card overflow-hidden rounded-xl">
         {loading && events.length === 0 ? (
           <div className="p-6">
@@ -268,7 +264,6 @@ export const AuditPage: React.FC = () => {
           </div>
         ) : (
           <div className={cn('transition-opacity duration-300', loading && 'opacity-50')}>
-            {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="data-table">
                 <thead>
@@ -338,7 +333,6 @@ export const AuditPage: React.FC = () => {
               </table>
             </div>
 
-            {/* Mobile list */}
             <ul className="divide-y divide-line/[0.06] md:hidden">
               {events.map((event) => (
                 <li key={event.id}>
@@ -369,7 +363,6 @@ export const AuditPage: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination */}
         <div className="flex items-center justify-between border-t border-line/[0.06] px-5 py-3.5 text-xs text-fg-subtle">
           <span>
             Page <span className="text-fg tabular">{pagination.page}</span> of {pagination.totalPages || 1}
@@ -397,7 +390,6 @@ export const AuditPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── Inspect record ──────────────────────────────────────── */}
       <Modal
         open={!!selectedEvent}
         onClose={() => setSelectedEvent(null)}

@@ -2,7 +2,6 @@ import { prisma } from '../config/db.js';
 import { UserStatus } from '@prisma/client';
 
 export class AdminService {
-  // List all users in the org with identities and roles
   async listUsers(organizationId: string) {
     const users = await prisma.user.findMany({
       where: { organizationId },
@@ -50,7 +49,6 @@ export class AdminService {
     }));
   }
 
-  // List available roles with permissions
   async listRoles(organizationId: string) {
     const roles = await prisma.role.findMany({
       where: {
@@ -81,13 +79,11 @@ export class AdminService {
     }));
   }
 
-  // List system permissions grouped by category
   async listPermissions() {
     const permissions = await prisma.permission.findMany({
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
     });
 
-    // Group by category
     const categorized: Record<string, typeof permissions> = {};
     for (const p of permissions) {
       if (!categorized[p.category]) {
@@ -103,7 +99,7 @@ export class AdminService {
     };
   }
 
-  // Assign a role to a user (self-modification is blocked)
+  // khud ka role change karna block hai, warna admin khud ko lockout ya escalate kar lega
   async assignRole(
     actorId: string,
     targetUserId: string,
@@ -142,7 +138,6 @@ export class AdminService {
       };
     }
 
-    // Check if already assigned
     const existing = await prisma.userRole.findUnique({
       where: {
         userId_roleId: {
@@ -167,7 +162,6 @@ export class AdminService {
       },
     });
 
-    // Record Audit Event
     await prisma.auditEvent.create({
       data: {
         action: 'ROLE_ASSIGNED',
@@ -188,7 +182,6 @@ export class AdminService {
     return { success: true, message: `Role ${role.name} assigned successfully.` };
   }
 
-  // Revoke a role from a user (self-modification is blocked)
   async revokeRole(
     actorId: string,
     targetUserId: string,
@@ -227,7 +220,6 @@ export class AdminService {
       };
     }
 
-    // Find assignment
     const existing = await prisma.userRole.findUnique({
       where: {
         userId_roleId: {
@@ -254,7 +246,6 @@ export class AdminService {
       },
     });
 
-    // Record Audit Event
     await prisma.auditEvent.create({
       data: {
         action: 'ROLE_REVOKED',
@@ -275,7 +266,6 @@ export class AdminService {
     return { success: true, message: `Role ${role.name} revoked successfully.` };
   }
 
-  // Update user account status (ACTIVE, SUSPENDED, DEACTIVATED)
   async updateUserStatus(
     actorId: string,
     targetUserId: string,

@@ -62,7 +62,7 @@ export class BlockchainService {
     this.aptos = new Aptos(aptosConfig);
     this.moduleAddress = config.blockchain.moduleAddress || '';
 
-    // Initialize admin signer if valid private key is configured
+    // valid private key nahi mili toh signer null chhod do, read-only mode me chalega
     if (config.blockchain.privateKey && config.blockchain.privateKey.length >= 64) {
       try {
         const rawKey = config.blockchain.privateKey.startsWith('0x')
@@ -71,33 +71,27 @@ export class BlockchainService {
         const privateKey = new Ed25519PrivateKey(rawKey);
         this.adminAccount = Account.fromPrivateKey({ privateKey });
       } catch (err) {
-        // Fallback: will require account generation or key configuration
         this.adminAccount = null;
       }
     }
   }
 
-  // Check if the blockchain client has an admin signer configured
   public isSignerConfigured(): boolean {
     return this.adminAccount !== null && !!this.moduleAddress;
   }
 
-  // Get the connected Aptos network name
   public getNetwork(): string {
     return this.network;
   }
 
-  // Get module address
   public getModuleAddress(): string {
     return this.moduleAddress;
   }
 
-  // Get ledger info to check blockchain connectivity
   public async getLedgerInfo() {
     return await this.aptos.getLedgerInfo();
   }
 
-  // Get account balance in Octas (1 APT = 10^8 Octas)
   public async getAccountBalance(accountAddress: string): Promise<number> {
     try {
       const balance = await this.aptos.getAccountAPTAmount({
@@ -109,7 +103,6 @@ export class BlockchainService {
     }
   }
 
-  // Get transaction details by hash
   public async getTransaction(txHash: string): Promise<CommittedTransactionResponse | null> {
     try {
       const tx = await this.aptos.getTransactionByHash({
@@ -121,7 +114,6 @@ export class BlockchainService {
     }
   }
 
-  // Fetch recent transactions submitted by an account on Aptos
   public async getAccountTransactions(accountAddress: string, limit: number = 25): Promise<any[]> {
     try {
       const txs = await this.aptos.getAccountTransactions({
@@ -133,10 +125,6 @@ export class BlockchainService {
     }
   }
 
-
-  /**
-   * Submit an entry function transaction signed by admin
-   */
   public async executeEntryFunction(
     moduleName: string,
     functionName: string,
@@ -179,7 +167,6 @@ export class BlockchainService {
     }
   }
 
-  // Read on-chain view function
   public async readViewFunction<T = any>(payload: InputViewFunctionData): Promise<T> {
     try {
       const result = await this.aptos.view({ payload });
@@ -189,9 +176,6 @@ export class BlockchainService {
     }
   }
 
-  // --- Specialized On-Chain Read Methods ---
-
-  // Read on-chain identity record
   public async getOnChainIdentity(walletAddress: string): Promise<OnChainIdentity | null> {
     if (!this.moduleAddress) return null;
 
@@ -216,7 +200,6 @@ export class BlockchainService {
     }
   }
 
-  // Read on-chain asset record
   public async getOnChainAsset(assetId: string): Promise<OnChainAsset | null> {
     if (!this.moduleAddress) return null;
 
@@ -242,7 +225,7 @@ export class BlockchainService {
     }
   }
 
-  // Read on-chain ownership history for an asset
+  // har record ke liye alag RPC call lagti hai, zyada history hui toh slow padega
   public async getOnChainOwnershipHistory(assetId: string): Promise<OnChainOwnershipRecord[]> {
     if (!this.moduleAddress) return [];
 

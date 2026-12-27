@@ -3,25 +3,25 @@ import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
 
-// Serialize values with recursively sorted object keys for deterministic hashing
+// keys sort karke serialize kar rahe taaki db aur chain ka hash hamesha match kare
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+    const items = value.map((item) => canonicalJson(item));
+    return `[${items.join(',')}]`;
   }
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+  const entries = keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`);
+  return `{${entries.join(',')}}`;
 }
 
-// Compute deterministic SHA-256 hex digest of asset metadata
 export function hashMetadata(metadata: Record<string, unknown> | null | undefined): string {
   return crypto.createHash('sha256').update(canonicalJson(metadata || {})).digest('hex');
 }
 
-// Hash password with Argon2id
 export async function hashPassword(password: string): Promise<string> {
   return argon2.hash(password, {
     type: argon2.argon2id,
@@ -31,7 +31,6 @@ export async function hashPassword(password: string): Promise<string> {
   });
 }
 
-// Verify password against Argon2id hash
 export async function verifyPassword(hash: string, plain: string): Promise<boolean> {
   try {
     return await argon2.verify(hash, plain);
@@ -51,6 +50,7 @@ export interface AuthTokenPayload {
   exp?: number;
 }
 
+// abhi in-memory map chal raha hai, multi-instance me redis pe shift karna padega
 const revokedTokens = new Map<string, number>();
 
 function pruneRevokedTokens(): void {
@@ -62,7 +62,6 @@ function pruneRevokedTokens(): void {
   }
 }
 
-// Sign JWT session token with unique jti for revocation support
 export function signToken(payload: AuthTokenPayload): string {
   const jti = payload.jti || crypto.randomUUID();
   return jwt.sign({ ...payload, jti }, config.jwt.secret, {
@@ -72,7 +71,6 @@ export function signToken(payload: AuthTokenPayload): string {
   });
 }
 
-// Verify and decode JWT session token, rejecting revoked tokens
 export function verifyToken(token: string): AuthTokenPayload | null {
   try {
     const decoded = jwt.verify(token, config.jwt.secret, {
@@ -91,7 +89,6 @@ export function verifyToken(token: string): AuthTokenPayload | null {
   }
 }
 
-// Revoke a JWT by its jti until its natural expiration
 export function revokeToken(token: string): void {
   const decoded = verifyToken(token);
   if (decoded?.jti) {

@@ -58,18 +58,13 @@ const verdictTone: Record<VerificationResult['verdict'], Tone> = {
   NOT_FOUND: 'neutral',
 };
 
-// Seeded records (see prisma/seed.ts) — the genesis certificate is asset #1.
 const presets = [
   { label: '#1', id: '1' },
   { label: 'Genesis certificate', id: 'Enterprise Security Master Certificate' },
   { label: '#101', id: '101' },
 ];
 
-/**
- * Live, public verifier embedded on the landing page. Calls the same
- * unauthenticated endpoint as the console's Verify page. When the API is
- * unreachable it says so plainly rather than showing a simulated verdict.
- */
+// ye public endpoint call karta hai, bina login ke bhi chalega
 export function InteractiveVerifierPreview() {
   const [query, setQuery] = useState('1');
   const [verifying, setVerifying] = useState(false);
@@ -109,7 +104,6 @@ export function InteractiveVerifierPreview() {
 
   return (
     <div className="card overflow-hidden rounded-xl text-left">
-      {/* Window chrome */}
       <div className="flex flex-col gap-3 border-b border-line/[0.07] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-3">
           <div className="flex gap-1.5">
@@ -140,7 +134,6 @@ export function InteractiveVerifierPreview() {
         </div>
       </div>
 
-      {/* Query */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -206,7 +199,6 @@ export function InteractiveVerifierPreview() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-4"
             >
-              {/* Verdict */}
               <div className="well flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
                   {verified ? (

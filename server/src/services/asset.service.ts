@@ -11,7 +11,6 @@ export interface AssetActorMeta {
 }
 
 export class AssetService {
-  // Draft a new digital asset in the database
   async createAsset(
     data: { name: string; description?: string; assetType: string; metadata?: Record<string, any> },
     actor: AssetActorMeta
@@ -38,7 +37,6 @@ export class AssetService {
       },
     });
 
-    // Record audit event
     await prisma.auditEvent.create({
       data: {
         action: 'ASSET_CREATED',
@@ -58,7 +56,6 @@ export class AssetService {
     return asset;
   }
 
-  // Mint drafted asset on Aptos (or mark minted with on-chain anchor)
   async mintAsset(assetId: string, actor: AssetActorMeta) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },
@@ -82,7 +79,6 @@ export class AssetService {
     let blockHeight: bigint | null = null;
     let gasUsed: bigint | null = null;
 
-    // Execute on-chain transaction if admin signer is configured
     if (blockchainService.isSignerConfigured()) {
       try {
         const onChainRes = await blockchainService.executeEntryFunction('asset', 'mint_asset', [
@@ -96,15 +92,14 @@ export class AssetService {
         blockHeight = onChainRes.blockHeight || null;
         gasUsed = onChainRes.gasUsed || null;
       } catch (chainErr: any) {
+        // prod me silently skip mat karna, chain fail hui toh direct error feko
         if (config.env === 'production') {
           throw new Error(`On-chain asset mint failed: ${chainErr.message || chainErr}`);
         }
-        // Fallback in non-production when faucet/gas isn't funded yet
         console.warn(`[AssetService] On-chain mint notice: ${chainErr.message}`);
       }
     }
 
-    // Persist transaction record if on-chain transaction occurred
     if (txHash) {
       await prisma.blockchainTransaction.create({
         data: {
@@ -123,7 +118,6 @@ export class AssetService {
       });
     }
 
-    // Create initial historical ownership interval
     const now = new Date();
     if (asset.currentOwnerId) {
       await prisma.assetOwnership.create({
@@ -137,7 +131,6 @@ export class AssetService {
       });
     }
 
-    // Update asset status to MINTED
     const updatedAsset = await prisma.asset.update({
       where: { id: assetId },
       data: {
@@ -152,7 +145,6 @@ export class AssetService {
       },
     });
 
-    // Write audit event
     await prisma.auditEvent.create({
       data: {
         action: 'ASSET_MINTED',
@@ -173,7 +165,6 @@ export class AssetService {
     return { asset: updatedAsset, txHash };
   }
 
-  // Assign asset to an identity (transitions to ACTIVE)
   async assignAsset(assetId: string, targetIdentityId: string, notes: string | undefined, actor: AssetActorMeta) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },
@@ -199,7 +190,7 @@ export class AssetService {
 
     const now = new Date();
 
-    // Close previous ownership record
+    // purana open interval band karna zaruri hai warna ownership history me do active owner dikhenge
     await prisma.assetOwnership.updateMany({
       where: {
         assetId: asset.id,
@@ -211,7 +202,6 @@ export class AssetService {
       },
     });
 
-    // Create new ownership record
     await prisma.assetOwnership.create({
       data: {
         assetId: asset.id,
@@ -248,7 +238,6 @@ export class AssetService {
     }
 
 
-    // Update asset
     const updatedAsset = await prisma.asset.update({
       where: { id: assetId },
       data: {
@@ -263,7 +252,6 @@ export class AssetService {
       },
     });
 
-    // Audit event
     await prisma.auditEvent.create({
       data: {
         action: 'ASSET_ASSIGNED',
@@ -283,7 +271,6 @@ export class AssetService {
     return { asset: updatedAsset, txHash };
   }
 
-  // Transfer asset custody between identities
   async transferAsset(assetId: string, targetIdentityId: string, reason: string, actor: AssetActorMeta) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },
@@ -309,7 +296,6 @@ export class AssetService {
 
     const now = new Date();
 
-    // Close current ownership interval
     await prisma.assetOwnership.updateMany({
       where: {
         assetId: asset.id,
@@ -321,7 +307,6 @@ export class AssetService {
       },
     });
 
-    // Open new ownership interval
     await prisma.assetOwnership.create({
       data: {
         assetId: asset.id,
@@ -392,7 +377,6 @@ export class AssetService {
     return { asset: updatedAsset, txHash };
   }
 
-  // Revoke an asset permanently
   async revokeAsset(assetId: string, reason: string, actor: AssetActorMeta) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },
@@ -410,7 +394,6 @@ export class AssetService {
 
     const now = new Date();
 
-    // Close open ownership intervals
     await prisma.assetOwnership.updateMany({
       where: {
         assetId: asset.id,
@@ -479,7 +462,6 @@ export class AssetService {
     return { asset: updatedAsset, txHash };
   }
 
-  // List assets for an organization
   async listAssets(organizationId: string) {
     return await prisma.asset.findMany({
       where: { organizationId },
@@ -497,7 +479,6 @@ export class AssetService {
     });
   }
 
-  // Get single asset by ID
   async getAssetById(assetId: string, organizationId: string) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },
@@ -523,7 +504,6 @@ export class AssetService {
     return asset;
   }
 
-  // Get ownership history intervals
   async getOwnershipHistory(assetId: string, organizationId: string) {
     const asset = await prisma.asset.findUnique({
       where: { id: assetId },

@@ -24,13 +24,16 @@ export async function apiJson<T>(path: string, options: RequestInit = {}): Promi
   const data = await response.json();
 
   if (!response.ok || !data.success) {
+    // 401 aaye toh local cached user hata ke listeners ko notify kar do
     if (response.status === 401 && !window.location.pathname.includes('/login')) {
       localStorage.removeItem('authentra_user');
       window.dispatchEvent(new Event('authentra_auth_change'));
     }
+
     let errorMsg = data.error?.message || `HTTP error ${response.status}`;
-    if (data.error?.details && Array.isArray(data.error.details) && data.error.details.length > 0) {
-      errorMsg = data.error.details.map((d: { message: string }) => d.message).join('. ');
+    const details = data.error?.details;
+    if (Array.isArray(details) && details.length > 0) {
+      errorMsg = details.map((d: { message: string }) => d.message).join('. ');
     }
     throw new Error(errorMsg);
   }

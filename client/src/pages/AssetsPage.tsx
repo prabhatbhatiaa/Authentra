@@ -91,7 +91,6 @@ export const AssetsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showActionModal, setShowActionModal] = useState<ActionKind | null>(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -99,7 +98,6 @@ export const AssetsPage: React.FC = () => {
   const [historyRecords, setHistoryRecords] = useState<OwnershipRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  // Form states
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newType, setNewType] = useState('SECURITY_TOKEN');
@@ -107,7 +105,7 @@ export const AssetsPage: React.FC = () => {
   const [actionReason, setActionReason] = useState('');
   const [actionSubmitting, setActionSubmitting] = useState(false);
 
-  // View filters (client-side)
+  // abhi client-side pe hi filter aur search chal raha hai
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('ALL');
   const [search, setSearch] = useState('');
 
@@ -260,7 +258,6 @@ export const AssetsPage: React.FC = () => {
     });
   }, [assets, statusFilter, search]);
 
-  /** Lifecycle buttons, shared by the table and the mobile cards. */
   const renderLifecycleActions = (asset: Asset, compact = false) => (
     <div className={cn('flex flex-wrap items-center gap-1.5', !compact && 'justify-end')}>
       {asset.status === 'DRAFT' && (
@@ -359,7 +356,6 @@ export const AssetsPage: React.FC = () => {
         />
       )}
 
-      {/* ── Filters ─────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           {STATUS_FILTERS.map((s) => {
@@ -395,7 +391,6 @@ export const AssetsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Registry ────────────────────────────────────────────── */}
       <section className="card overflow-hidden rounded-xl">
         {loading && assets.length === 0 ? (
           <div className="p-6">
@@ -426,7 +421,6 @@ export const AssetsPage: React.FC = () => {
           </div>
         ) : (
           <>
-            {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="data-table">
                 <thead>
@@ -481,7 +475,6 @@ export const AssetsPage: React.FC = () => {
               </table>
             </div>
 
-            {/* Mobile cards */}
             <ul className="divide-y divide-line/[0.06] md:hidden">
               {visibleAssets.map((asset) => (
                 <li key={asset.id} className="space-y-4 p-4">
@@ -520,7 +513,6 @@ export const AssetsPage: React.FC = () => {
         )}
       </section>
 
-      {/* ── Create asset ────────────────────────────────────────── */}
       <Modal
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
@@ -592,7 +584,6 @@ export const AssetsPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* ── Assign / transfer / revoke ──────────────────────────── */}
       <Modal
         open={!!showActionModal && !!selectedAsset}
         onClose={closeAction}
@@ -656,7 +647,6 @@ export const AssetsPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* ── Ownership history ───────────────────────────────────── */}
       <Modal
         open={showHistoryModal && !!selectedAsset}
         onClose={() => setShowHistoryModal(false)}

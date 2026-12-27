@@ -46,6 +46,7 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
         const response = await authClient.login({ email, password });
         localStorage.setItem('authentra_user', JSON.stringify(response.data.user));
         setSuccessMsg('Session authenticated. Loading workspace…');
+        // thoda delay diya taaki success banner dikh jaye
         setTimeout(() => {
           onSuccess(response.data.user);
         }, 500);
@@ -89,7 +90,6 @@ export function AuthModal({ initialMode = 'login', onSuccess }: AuthModalProps) 
         </p>
       </div>
 
-      {/* Segmented control */}
       <div className="relative mb-6 grid grid-cols-2 rounded-lg border border-line/10 p-0.5 text-sm">
         {(['login', 'register'] as const).map((m) => (
           <button

@@ -22,13 +22,11 @@ import { JsonView } from '../components/ui/JsonView';
 import { formatDateTime } from '../lib/format';
 import { cn } from '../lib/cn';
 
-// Passport-style MRZ line, uppercase and `<` padded.
 function mrz(text: string, width = 44) {
   const clean = text.toUpperCase().replace(/[^A-Z0-9]/g, '<');
   return (clean + '<'.repeat(width)).slice(0, width);
 }
 
-// Monochrome credential card for the signed-in identity.
 function CredentialCard({ identity }: { identity: DetailedIdentity }) {
   const verified = identity.verificationStatus === 'VERIFIED';
   const holder = identity.user.firstName
@@ -39,12 +37,10 @@ function CredentialCard({ identity }: { identity: DetailedIdentity }) {
   return (
     <div className="group pb-3 [perspective:1200px]">
       <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0c] text-[#ededed] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] transition-transform duration-500 ease-out [transform:rotateX(4deg)_rotateY(-8deg)] group-hover:[transform:rotateX(0deg)_rotateY(0deg)]">
-        {/* Fine dot grid */}
         <div
           className="absolute inset-0 opacity-[0.12]"
           style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.9) 0.6px, transparent 0.6px)', backgroundSize: '12px 12px' }}
         />
-        {/* Seal watermark */}
         <svg className="absolute -right-10 top-1/2 h-[85%] -translate-y-1/2 opacity-[0.07]" viewBox="0 0 100 100" fill="none" aria-hidden>
           <circle cx="50" cy="50" r="46" stroke="white" strokeWidth="1.5" />
           <circle cx="50" cy="50" r="38" stroke="white" strokeWidth="0.5" strokeDasharray="1 2" />
@@ -84,7 +80,6 @@ function CredentialCard({ identity }: { identity: DetailedIdentity }) {
             </div>
           </div>
 
-          {/* Machine-readable zone */}
           <div className="space-y-0.5 border-t border-white/10 pt-3 font-mono text-[9.5px] leading-tight tracking-[0.12em] text-white/55 sm:text-[10.5px]">
             <div className="truncate">{mrz(`ID<AUTHENTRA<${holder}`)}</div>
             <div className="truncate">{mrz(identity.walletAddress.replace(/^0x/, ''))}</div>
@@ -100,13 +95,11 @@ export function IdentityPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // DID resolution lookup state
   const [lookupDid, setLookupDid] = useState<string>('');
   const [resolvedIdentity, setResolvedIdentity] = useState<ResolveIdentityResponse | null>(null);
   const [lookupLoading, setLookupLoading] = useState<boolean>(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
-  // Status toggle state
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
@@ -185,6 +178,7 @@ export function IdentityPage() {
   }
 
   const verified = identity.verificationStatus === 'VERIFIED';
+  // ye button sirf admin ya role_assign walo ko dikhana hai
   const canVerify =
     identity.user.roles.includes('ADMIN') || identity.user.permissions.includes('ROLE_ASSIGN');
 
@@ -225,7 +219,6 @@ export function IdentityPage() {
         />
       )}
 
-      {/* ── Credential + governance ─────────────────────────────── */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.05fr_1fr]">
         <div className="space-y-5">
           <div className="mx-auto w-full max-w-[520px] lg:mx-0">
@@ -304,7 +297,6 @@ export function IdentityPage() {
         </div>
       </div>
 
-      {/* ── DID document + resolver ─────────────────────────────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Panel
           className="lg:col-span-7"

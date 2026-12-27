@@ -142,6 +142,7 @@ export function LegalPage({
   const currentDoc = LEGAL_DOCS[activeDocId] ?? LEGAL_DOCS.privacy;
   const otherDocs = LEGAL_DOC_LIST.filter((d) => d.id !== activeDocId);
 
+  // doc switch pe hash update karke top pe scroll kar rahe
   const navigateToDoc = (docId: LegalDocId) => {
     setActiveDocId(docId);
     window.location.hash = `#/${docId}`;
@@ -156,14 +157,12 @@ export function LegalPage({
 
   return (
     <div className="min-h-screen bg-canvas text-fg selection:bg-accent/20">
-      {/* Header */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-line/[0.08] bg-canvas/80 backdrop-blur-md transition-[background-color,border-color] duration-300">
         <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between px-6 lg:px-10">
           <div className="flex items-center gap-6">
             <Logo onClick={onGoHome} />
           </div>
 
-          {/* Desktop Center Document Switcher */}
           <nav aria-label="Legal documents" className="hidden md:flex items-center gap-1 rounded-full border border-line/[0.08] bg-surface/50 p-1">
             {LEGAL_DOC_LIST.map((doc) => {
               const active = activeDocId === doc.id;
@@ -208,18 +207,14 @@ export function LegalPage({
         </div>
       </header>
 
-      {/* Main content */}
       <main className="relative pb-24 pt-32 sm:pt-40">
-        {/* Subtle ambient atmospheric top glow (inspired by somentm) */}
         <div
           className="pointer-events-none absolute left-1/2 top-0 h-[320px] w-[900px] -translate-x-1/2 opacity-30 blur-3xl"
           style={{ background: 'radial-gradient(ellipse at top, rgba(255, 77, 46, 0.12), transparent 60%)' }}
         />
 
         <div className="mx-auto max-w-7xl px-6 lg:px-10 relative z-10">
-          {/* Document Masthead */}
           <header className="max-w-3xl">
-            {/* Mobile document switcher */}
             <div className="mb-6 flex gap-2 overflow-x-auto pb-2 md:hidden">
               {LEGAL_DOC_LIST.map((doc) => (
                 <button
@@ -268,9 +263,7 @@ export function LegalPage({
             </p>
           </header>
 
-          {/* 2-Column Document Layout: Sticky Sidebar + Article Sections */}
           <div className="mt-14 grid gap-14 lg:grid-cols-[220px_1fr] lg:gap-24">
-            {/* Sticky Left Navigation */}
             <nav aria-label="Contents" className="lg:sticky lg:top-28 lg:self-start">
               <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-fg-subtle">
                 Contents
@@ -291,7 +284,6 @@ export function LegalPage({
                 ))}
               </ol>
 
-              {/* Quick links to alternate frameworks */}
               <div className="mt-8 border-t border-line/[0.08] pt-6 text-[13px] text-fg-subtle">
                 See also{' '}
                 {otherDocs.map((doc, i) => (
@@ -309,7 +301,6 @@ export function LegalPage({
               </div>
             </nav>
 
-            {/* Right Column: Article Body */}
             <article className="max-w-3xl">
               {activeDocId === 'privacy' && <DetailedPrivacyContent />}
               {activeDocId === 'terms' && <DetailedTermsContent />}
@@ -319,7 +310,6 @@ export function LegalPage({
           </div>
         </div>
 
-        {/* Watermark */}
         <div className="relative mt-24 mb-6 flex justify-center select-none overflow-hidden" aria-hidden="true">
           <span
             className="select-none px-[0.08em] font-sans text-[13vw] font-black leading-[1.1] tracking-tight text-transparent opacity-15 dark:opacity-20"
@@ -336,13 +326,11 @@ export function LegalPage({
         </div>
       </main>
 
-      {/* ── Footer ─────────────────────────────────────────────────── */}
       <Footer />
     </div>
   );
 }
 
-// Privacy policy sections
 function DetailedPrivacyContent() {
   return (
     <div>
@@ -521,7 +509,6 @@ function DetailedPrivacyContent() {
   );
 }
 
-// Terms of service sections
 function DetailedTermsContent() {
   return (
     <div>
@@ -659,7 +646,6 @@ function DetailedTermsContent() {
   );
 }
 
-// Security architecture sections
 function DetailedSecurityContent() {
   return (
     <div>
@@ -788,7 +774,6 @@ function DetailedSecurityContent() {
   );
 }
 
-// Compliance & standards sections
 function DetailedComplianceContent() {
   return (
     <div>

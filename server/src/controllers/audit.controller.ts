@@ -2,11 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import { auditService } from '../services/audit.service.js';
 
 export class AuditController {
-  // GET /api/audit
   async getAuditLogs(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const organizationId = req.user!.organizationId;
       const { action, entity, actorId, startDate, endDate, page, limit } = req.query;
+
+      const parsedPage = page ? parseInt(String(page), 10) : 1;
+      const parsedLimit = limit ? parseInt(String(limit), 10) : 25;
 
       const results = await auditService.getAuditLogs(organizationId, {
         action: action ? String(action) : undefined,
@@ -14,8 +16,8 @@ export class AuditController {
         actorId: actorId ? String(actorId) : undefined,
         startDate: startDate ? String(startDate) : undefined,
         endDate: endDate ? String(endDate) : undefined,
-        page: page ? parseInt(String(page), 10) : 1,
-        limit: limit ? parseInt(String(limit), 10) : 25,
+        page: parsedPage,
+        limit: parsedLimit,
       });
 
       res.status(200).json({
@@ -27,7 +29,6 @@ export class AuditController {
     }
   }
 
-  // GET /api/audit/metadata
   async getAuditMetadata(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const metadata = await auditService.getAuditMetadata();

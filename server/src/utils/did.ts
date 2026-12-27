@@ -1,22 +1,19 @@
-import crypto from 'crypto';
 import { Account } from '@aptos-labs/ts-sdk';
 
-// Derive or generate an Aptos wallet address and W3C DID (did:authentra:aptos:<address>)
 export function generateCryptographicIdentity(providedWalletAddress?: string): {
   did: string;
   walletAddress: string;
 } {
   let address: string;
 
+  // valid 64-hex aptos address diya hai toh wahi use karo, warna naya generate karo
   if (providedWalletAddress && /^0x[a-fA-F0-9]{64}$/.test(providedWalletAddress)) {
     address = providedWalletAddress.toLowerCase();
   } else {
-    // Generate a fresh Ed25519 Aptos account
     const account = Account.generate();
     address = account.accountAddress.toString().toLowerCase();
   }
 
-  // Construct W3C DID string
   const did = `did:authentra:aptos:${address}`;
 
   return {
@@ -25,7 +22,6 @@ export function generateCryptographicIdentity(providedWalletAddress?: string): {
   };
 }
 
-// Truncate DID for display
 export function formatDidForDisplay(did: string): string {
   if (!did) return '';
   if (did.length <= 24) return did;

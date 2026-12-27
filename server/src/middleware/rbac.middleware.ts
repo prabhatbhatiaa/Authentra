@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { rbacService } from '../services/rbac.service.js';
 
-// Require a specific permission (resolved from DB) or return 403
 export const authorize = (requiredPermission: string) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -16,6 +15,7 @@ export const authorize = (requiredPermission: string) => {
         return;
       }
 
+      // JWT roles pe bharosa mat karo, DB se live permission check karo
       const isAllowed = await rbacService.hasPermission(req.user.userId, requiredPermission);
 
       if (!isAllowed) {
@@ -37,7 +37,6 @@ export const authorize = (requiredPermission: string) => {
   };
 };
 
-// Require any one of the given permissions
 export const authorizeAny = (requiredPermissions: string[]) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

@@ -1,7 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Load .env from root or server directory
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config();
 
@@ -32,6 +31,7 @@ const DEFAULT_SECRETS = new Set([
   'authentra_super_secret_jwt_key_change_in_production_min32chars',
 ]);
 
+// prod me default secret ya missing env ke saath boot nahi hone dena
 if (config.env === 'production') {
   const issues: string[] = [];
   if (!config.databaseUrl) issues.push('DATABASE_URL is required');

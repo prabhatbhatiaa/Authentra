@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { assetService } from '../services/asset.service.js';
 
 export class AssetController {
-  // POST /api/assets
   async createAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const actor = {
@@ -24,7 +23,6 @@ export class AssetController {
     }
   }
 
-  // GET /api/assets
   async listAssets(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const assets = await assetService.listAssets(req.user!.organizationId);
@@ -37,7 +35,6 @@ export class AssetController {
     }
   }
 
-  // GET /api/assets/:id
   async getAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
@@ -60,7 +57,6 @@ export class AssetController {
     }
   }
 
-  // POST /api/assets/:id/mint
   async mintAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
@@ -83,7 +79,6 @@ export class AssetController {
     }
   }
 
-  // POST /api/assets/:id/assign
   async assignAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
@@ -107,7 +102,6 @@ export class AssetController {
     }
   }
 
-  // POST /api/assets/:id/transfer
   async transferAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
@@ -131,10 +125,7 @@ export class AssetController {
     }
   }
 
-  /**
-   * POST /api/assets/:id/revoke
-   * Revoke asset
-   */
+  // revoke hone ke baad asset wapas active nahi ho sakta
   async revokeAsset(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
@@ -158,7 +149,6 @@ export class AssetController {
     }
   }
 
-  // GET /api/assets/:id/history
   async getHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;

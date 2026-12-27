@@ -8,7 +8,6 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const prisma = new PrismaClient();
 
 async function hashSeedPassword(plain: string): Promise<string> {
-  // Argon2id with a unique random 16-byte salt per account
   return argon2.hash(plain, {
     type: argon2.argon2id,
     memoryCost: 65536,
@@ -20,7 +19,7 @@ async function hashSeedPassword(plain: string): Promise<string> {
 async function main() {
   console.log('🌱 Starting Authentra database seed...');
 
-  // 1. Clean existing seed data in reverse dependency order
+  // foreign key constraints ki wajah se ulte order me delete karna padta hai
   await prisma.auditEvent.deleteMany();
   await prisma.blockchainTransaction.deleteMany();
   await prisma.assetOwnership.deleteMany();
@@ -35,22 +34,17 @@ async function main() {
 
   console.log('🧹 Cleaned existing records.');
 
-  // 2. Create Default Permissions
   const permissionsData = [
-    // Identity permissions
     { name: 'IDENTITY_CREATE', category: 'IDENTITY', description: 'Can register new Authentra digital identities' },
     { name: 'IDENTITY_READ', category: 'IDENTITY', description: 'Can view user identities and DID specifications' },
-    // RBAC permissions
     { name: 'ROLE_ASSIGN', category: 'RBAC', description: 'Can assign roles to users within organization' },
     { name: 'ROLE_REVOKE', category: 'RBAC', description: 'Can revoke roles from users' },
-    // Asset lifecycle permissions
     { name: 'ASSET_CREATE', category: 'ASSET', description: 'Can draft new digital assets' },
     { name: 'ASSET_READ', category: 'ASSET', description: 'Can view digital assets and metadata' },
     { name: 'ASSET_MINT', category: 'ASSET', description: 'Can anchor and mint digital assets on Aptos blockchain' },
     { name: 'ASSET_ASSIGN', category: 'ASSET', description: 'Can assign asset ownership to an identity' },
     { name: 'ASSET_TRANSFER', category: 'ASSET', description: 'Can transfer digital asset ownership' },
     { name: 'ASSET_REVOKE', category: 'ASSET', description: 'Can revoke or invalidate digital assets' },
-    // Audit & Verification permissions
     { name: 'AUDIT_READ', category: 'AUDIT', description: 'Can query the system and blockchain audit trail' },
     { name: 'VERIFICATION_READ', category: 'VERIFICATION', description: 'Can execute on-chain cryptographic asset verification' },
   ];
@@ -64,7 +58,6 @@ async function main() {
   }
   console.log(`✅ Created ${createdPermissions.size} permissions.`);
 
-  // 3. Create Root Organization
   const testOrg = await prisma.organization.create({
     data: {
       name: 'Authentra Enterprise Corp',
@@ -74,13 +67,12 @@ async function main() {
   });
   console.log(`✅ Created Organization: ${testOrg.name}`);
 
-  // 4. Create Standard Roles
   const rolesDef = [
     {
       name: 'ADMIN',
       description: 'Full administrative access across all organization assets, roles, and audits',
       isSystem: true,
-      permissions: Array.from(createdPermissions.keys()), // All permissions
+      permissions: Array.from(createdPermissions.keys()),
     },
     {
       name: 'MANAGER',
@@ -123,7 +115,6 @@ async function main() {
     });
     createdRoles.set(r.name, roleRecord.id);
 
-    // Link permissions
     for (const permName of r.permissions) {
       const permId = createdPermissions.get(permName);
       if (permId) {
@@ -138,7 +129,7 @@ async function main() {
   }
   console.log(`✅ Created ${createdRoles.size} roles and configured permission maps.`);
 
-  // 5. Seed Admin & Manager from environment variables (never hardcoded in source)
+  // credentials hardcoded nahi rakhne, seed ke liye .env se hi uthao
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   const managerEmail = process.env.SEED_MANAGER_EMAIL?.trim().toLowerCase();
@@ -155,7 +146,6 @@ async function main() {
     hashSeedPassword(managerPassword),
   ]);
 
-  // Seed Admin User
   const adminUser = await prisma.user.create({
     data: {
       email: adminEmail,
@@ -184,7 +174,6 @@ async function main() {
     },
   });
 
-  // Seed Manager User
   const managerUser = await prisma.user.create({
     data: {
       email: managerEmail,
@@ -215,7 +204,6 @@ async function main() {
 
   console.log('✅ Created Admin and Manager accounts with salted Argon2id hashes and DID identities.');
 
-  // 6. Create Initial Sample Digital Asset & Ownership Record
   const sampleAsset = await prisma.asset.create({
     data: {
       name: 'Enterprise Security Master Certificate',
@@ -241,7 +229,6 @@ async function main() {
     },
   });
 
-  // 7. Create Genesis Audit Event
   await prisma.auditEvent.create({
     data: {
       action: 'SYSTEM_INITIALIZATION',

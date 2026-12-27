@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -149,25 +149,36 @@ export const VerifyPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<VerificationData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // agar URL query me asset ya id ho toh seedha verify chala do
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const assetParam = params.get('asset') || params.get('id');
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+    const hashParams = new URLSearchParams(hashQuery);
+    const assetParam =
+      searchParams.get('asset') || searchParams.get('id') || hashParams.get('asset') || hashParams.get('id');
     if (assetParam) {
       setQuery(assetParam);
       performVerification(assetParam);
     }
+    return () => abortRef.current?.abort();
   }, []);
 
   const performVerification = async (searchTarget: string) => {
     if (!searchTarget.trim()) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setError(null);
     setResult(null);
 
     try {
-      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(searchTarget.trim())}`);
+      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(searchTarget.trim())}`, {
+        signal: controller.signal,
+      });
       const data = await res.json();
 
       if (data.success && data.data) {
@@ -176,9 +187,12 @@ export const VerifyPage: React.FC = () => {
         setError(data.error?.message || 'Verification query failed.');
       }
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       setError(err.message || 'Network error executing verification query.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -475,9 +489,9 @@ export const VerifyPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <Badge tone="ok">{tx.status}</Badge>
                           <a
-                            href={`https://explorer.aptoslabs.com/txn/${tx.txHash}?network=testnet`}
+                            href={`https://explorer.aptoslabs.com/txn/${tx.txHash}?network=${encodeURIComponent(result.blockchain.network || 'testnet')}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="btn-secondary btn-sm"
                           >
                             Explorer <ExternalLink className="h-3 w-3" />

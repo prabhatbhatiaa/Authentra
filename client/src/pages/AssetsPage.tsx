@@ -56,7 +56,7 @@ interface OwnershipRecord {
 type ActionKind = 'assign' | 'transfer' | 'revoke';
 
 const ASSET_TYPES = ['SECURITY_TOKEN', 'IDENTITY_CREDENTIAL', 'ACCESS_BADGE', 'COMPLIANCE_CERT'];
-const STATUS_FILTERS = ['ALL', 'DRAFT', 'MINTED', 'ACTIVE', 'TRANSFERRED', 'REVOKED'] as const;
+const STATUS_FILTERS = ['ALL', 'DRAFT', 'MINTED', 'ASSIGNED', 'ACTIVE', 'TRANSFERRED', 'REVOKED'] as const;
 
 const typeIcon: Record<string, React.ComponentType<{ className?: string }>> = {
   SECURITY_TOKEN: Landmark,
@@ -82,7 +82,9 @@ function AssetGlyph({ type }: { type: string }) {
 
 function custodianName(owner: Asset['currentOwner']) {
   if (!owner) return null;
-  return owner.user ? `${owner.user.firstName} ${owner.user.lastName}` : 'Registered DID';
+  if (!owner.user) return 'Registered DID';
+  const full = [owner.user.firstName, owner.user.lastName].filter(Boolean).join(' ').trim();
+  return full || owner.user.email || 'Registered DID';
 }
 
 export const AssetsPage: React.FC = () => {
@@ -97,6 +99,7 @@ export const AssetsPage: React.FC = () => {
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const [historyRecords, setHistoryRecords] = useState<OwnershipRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -143,7 +146,7 @@ export const AssetsPage: React.FC = () => {
       setShowCreateModal(false);
       setNewName('');
       setNewDesc('');
-      fetchAssets();
+      await fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Error executing asset creation.');
     } finally {
@@ -162,7 +165,7 @@ export const AssetsPage: React.FC = () => {
         }),
       });
       setActionSuccess(`Asset #${asset.assetNumber} anchored & minted.`);
-      fetchAssets();
+      await fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Error executing asset mint.');
     } finally {
@@ -200,7 +203,7 @@ export const AssetsPage: React.FC = () => {
       setTargetIdentityId('');
       setActionReason('');
       setSelectedAsset(null);
-      fetchAssets();
+      await fetchAssets();
     } catch (err: any) {
       setError(err.message || 'Network error processing state transition.');
     } finally {
@@ -211,6 +214,7 @@ export const AssetsPage: React.FC = () => {
   const handleViewHistory = async (asset: Asset) => {
     setSelectedAsset(asset);
     setHistoryRecords([]);
+    setHistoryError(null);
     setShowHistoryModal(true);
     setHistoryLoading(true);
     try {
@@ -220,8 +224,8 @@ export const AssetsPage: React.FC = () => {
       if (data.data.asset.ownershipHistory) {
         setHistoryRecords(data.data.asset.ownershipHistory);
       }
-    } catch (err) {
-      console.error('Failed to load history', err);
+    } catch (err: any) {
+      setHistoryError(err.message || 'Failed to load ownership history.');
     } finally {
       setHistoryLoading(false);
     }
@@ -657,6 +661,8 @@ export const AssetsPage: React.FC = () => {
       >
         {historyLoading ? (
           <TableSkeleton rows={3} cols={3} />
+        ) : historyError ? (
+          <StatusAlert type="error" message={historyError} />
         ) : historyRecords.length === 0 ? (
           <p className="py-10 text-center text-sm text-fg-subtle">No ownership intervals recorded yet.</p>
         ) : (

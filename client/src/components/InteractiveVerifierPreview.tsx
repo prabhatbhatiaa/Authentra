@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -71,32 +71,46 @@ export function InteractiveVerifierPreview() {
   const [showRawJson, setShowRawJson] = useState(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [offline, setOffline] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const handleVerify = async (target: string) => {
     const clean = target.trim();
     if (!clean) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setVerifying(true);
     setQuery(clean);
     setOffline(false);
+    setApiError(null);
 
     try {
-      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(clean)}`);
+      const res = await apiFetch(`/api/verification/verify/${encodeURIComponent(clean)}`, {
+        signal: controller.signal,
+      });
       const json = await res.json();
       if (json.success && json.data) {
         setResult(json.data);
       } else {
-        throw new Error(json.error?.message || 'Verification unavailable');
+        setResult(null);
+        setApiError(json.error?.message || `Verification returned HTTP ${res.status}`);
       }
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       setResult(null);
       setOffline(true);
     } finally {
-      setVerifying(false);
+      if (!controller.signal.aborted) {
+        setVerifying(false);
+      }
     }
   };
 
   useEffect(() => {
     handleVerify('1');
+    return () => abortRef.current?.abort();
   }, []);
 
   const verified = result?.verdict === 'VERIFIED';
@@ -169,6 +183,25 @@ export function InteractiveVerifierPreview() {
 
       <div className="min-h-[300px] p-5 sm:p-6">
         <AnimatePresence mode="wait">
+          {apiError && !verifying && (
+            <motion.div
+              key="api-error"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center justify-center gap-3 py-14 text-center"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-warn/20 bg-warn/10 text-warn">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div className="font-serif text-2xl text-fg">Verification failed</div>
+              <p className="max-w-sm text-sm text-fg-muted">{apiError}</p>
+              <button type="button" onClick={() => handleVerify(query)} className="btn-secondary btn-sm mt-2">
+                Try again
+              </button>
+            </motion.div>
+          )}
+
           {offline && !verifying && (
             <motion.div
               key="offline"

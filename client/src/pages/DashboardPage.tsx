@@ -287,9 +287,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, canAdministe
                       <div className="meta">{truncateMiddle(tx.txHash, 10, 6)}</div>
                     </div>
                     <a
-                      href={`https://explorer.aptoslabs.com/txn/${tx.txHash}?network=testnet`}
+                      href={`https://explorer.aptoslabs.com/txn/${tx.txHash}?network=${encodeURIComponent(data?.blockchain.network || 'testnet')}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="btn-icon h-8 w-8 border-transparent"
                       title="Open in Aptos Explorer"
                       aria-label="Open in Aptos Explorer"

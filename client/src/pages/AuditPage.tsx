@@ -90,7 +90,7 @@ export const AuditPage: React.FC = () => {
       fetchAuditLogs(1);
       fetchMetadata();
     } catch (err: any) {
-      setSyncNotice(err.message || 'Network error during sync.');
+      setError(err.message || 'Network error during sync.');
     } finally {
       setSyncing(false);
     }
@@ -304,7 +304,7 @@ export const AuditPage: React.FC = () => {
                           <a
                             href={`https://explorer.aptoslabs.com/txn/${event.transaction.txHash}?network=testnet`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
                             className="link inline-flex items-center gap-1 font-mono text-[12px] text-fg"
                           >
@@ -454,7 +454,7 @@ export const AuditPage: React.FC = () => {
                   <a
                     href={`https://explorer.aptoslabs.com/txn/${selectedEvent.transaction.txHash}?network=testnet`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="link inline-flex items-center gap-1 text-fg"
                   >
                     Explorer <ExternalLink className="h-3 w-3" />

@@ -505,7 +505,6 @@ const vertexShader = /* glsl */ `
   uniform float uTo;
   uniform float uT;
   uniform float uCycle;
-  uniform float uChain;
   uniform float uScanY;
   uniform float uScanAmp;
   uniform float uTime;
@@ -698,7 +697,6 @@ export function ParticleField({ className }: { className?: string }) {
       uTo: { value: 0 },
       uT: { value: 0 },
       uCycle: { value: 0 },
-      uChain: { value: 0 },
       uScanY: { value: 3 },
       uScanAmp: { value: 0 },
       uTime: { value: 0 },
@@ -745,13 +743,22 @@ export function ParticleField({ className }: { className?: string }) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      uniforms.uSize.value = width < 768 ? 13.5 : 16.0;
       halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
       halfW = halfH * camera.aspect;
       stops = readStops();
     };
     resize();
     window.addEventListener('resize', resize);
-    const bodyObserver = new ResizeObserver(() => (stops = readStops()));
+
+    let stopsRaf = 0;
+    const bodyObserver = new ResizeObserver(() => {
+      if (stopsRaf) return;
+      stopsRaf = requestAnimationFrame(() => {
+        stopsRaf = 0;
+        stops = readStops();
+      });
+    });
     bodyObserver.observe(document.body);
 
     const themeObserver = new MutationObserver(applyTheme);
@@ -840,9 +847,6 @@ export function ParticleField({ className }: { className?: string }) {
         uniforms.uFrom.value = a.shape;
         uniforms.uTo.value = b.shape;
         uniforms.uT.value = t;
-        // While the hero holds, particles obey the biometric cycle; scrolling
-        // hands control to the scroll morph through a continuous crossfade.
-        uniforms.uChain.value = a.shape === 0 ? t : 1;
 
         const small = width < 768;
         const tx = small ? 0 : lerp(a.x, b.x, t);
@@ -902,6 +906,7 @@ export function ParticleField({ className }: { className?: string }) {
 
     return () => {
       stop();
+      if (stopsRaf) cancelAnimationFrame(stopsRaf);
       window.clearTimeout(settle);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointer);

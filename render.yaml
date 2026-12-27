@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: authentra-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run prisma:generate && npm run build:server
+    startCommand: npx prisma migrate deploy && npm run start --workspace=server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: APTOS_NETWORK
+        value: testnet
+      - key: APTOS_NODE_URL
+        value: https://fullnode.testnet.aptoslabs.com/v1
+      - key: APTOS_INDEXER_URL
+        value: https://api.testnet.aptoslabs.com/v1/graphql
+      - key: APTOS_MODULE_ADDRESS
+        sync: false
+      - key: APTOS_PRIVATE_KEY
+        sync: false
+      - key: RATE_LIMIT_WINDOW_MS
+        value: 900000
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: 100

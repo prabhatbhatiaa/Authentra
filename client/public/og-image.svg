@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#090a0c"/>
+  <radialGradient id="g" cx="75%" cy="35%" r="55%">
+    <stop offset="0%" stop-color="#ff5b1f" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#090a0c" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <circle cx="96" cy="92" r="18" stroke="#ededed" stroke-width="3"/>
+  <circle cx="96" cy="92" r="5.5" fill="#ff5b1f"/>
+  <text x="132" y="102" fill="#ededed" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="600" letter-spacing="-0.02em">Authentra</text>
+  <text x="80" y="290" fill="#ededed" font-family="Georgia, serif" font-size="84" font-weight="400">Custody you can prove.</text>
+  <text x="80" y="370" fill="#a3a3a3" font-family="system-ui, -apple-system, sans-serif" font-size="26">W3C DID Identity · Server-Enforced RBAC · Aptos Move Verification</text>
+  <line x1="80" y1="520" x2="1120" y2="520" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="80" y="566" fill="#737373" font-family="monospace" font-size="18">APTOS MOVE LEDGER  ·  POSTGRESQL DUAL CONSENSUS  ·  ARGON2ID</text>
+</svg>

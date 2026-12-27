@@ -116,6 +116,23 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    const titles: Record<TabId, string> = {
+      landing: 'Authentra — Identity & Asset Custody, Proven On-Chain',
+      dashboard: 'Overview · Authentra Console',
+      identity: 'Identity (W3C DID) · Authentra',
+      assets: 'Digital Assets · Authentra',
+      verify: 'Dual-Consensus Verifier · Authentra',
+      audit: 'Audit Log · Authentra',
+      admin: 'Admin Governance · Authentra',
+      privacy: 'Privacy Policy · Authentra',
+      terms: 'Terms of Service · Authentra',
+      security: 'Security Architecture · Authentra',
+      compliance: 'Compliance & Standards · Authentra',
+    };
+    document.title = titles[currentTab] ?? titles.landing;
+  }, [currentTab]);
+
   const navigate = useCallback((tab: TabId) => {
     if (tab === 'landing') {
       if (window.location.hash) {

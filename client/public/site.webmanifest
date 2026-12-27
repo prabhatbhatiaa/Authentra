@@ -1,0 +1,16 @@
+{
+  "name": "Authentra — Enterprise Identity & Asset Custody",
+  "short_name": "Authentra",
+  "description": "W3C DID identity, role-based access control, and digital-asset custody anchored on the Aptos blockchain.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

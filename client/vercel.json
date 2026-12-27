@@ -9,7 +9,7 @@
       "destination": "https://authentra-api-4v49.onrender.com/api/:path*"
     },
     {
-      "source": "/((?!assets/|favicon\\.svg|og-image\\.svg|robots\\.txt|sitemap\\.xml|site\\.webmanifest).*)",
+      "source": "/((?!assets/|favicon\\.svg|og-image\\.svg|robots\\.txt|sitemap\\.xml|site\\.webmanifest|googlee6c853dc73bacee9\\.html).*)",
       "destination": "/index.html"
     }
   ],

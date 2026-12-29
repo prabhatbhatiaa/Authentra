@@ -5,12 +5,10 @@ services:
     plan: free
     buildCommand: npm install --include=dev && npm run prisma:generate && npm run build:server
     startCommand: npx prisma migrate deploy && npm run start --workspace=server
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
